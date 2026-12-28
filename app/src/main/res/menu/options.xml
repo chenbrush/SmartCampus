@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <group android:checkableBehavior="single">
+        <item android:id="@+id/nav_home"
+            android:icon="@drawable/home_24px"
+            android:title="@string/nav_main"
+            android:checked="true"/>
+
+        <item android:id="@+id/nav_item"
+            android:icon="@drawable/list_24px"
+            android:title="@string/nav_list" />
+
+        <item android:id="@+id/nav_account"
+            android:icon="@drawable/account_circle_24px"
+            android:title="@string/nav_account"/>
+
+    </group>
+</menu>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="segmented_list_page_padding_horizontal">16dp</dimen>
+    <dimen name="segmented_list_page_padding_top">8dp</dimen>
+    <dimen name="segmented_list_page_padding_bottom">16dp</dimen>
+    <dimen name="segmented_list_item_gap">2dp</dimen>
+    <dimen name="segmented_list_outer_corner">16dp</dimen>
+    <dimen name="segmented_list_inner_corner">4dp</dimen>
+    <dimen name="segmented_list_item_min_height">56dp</dimen>
+    <dimen name="segmented_list_item_padding_horizontal">16dp</dimen>
+    <dimen name="segmented_list_item_padding_vertical">12dp</dimen>
+    <dimen name="segmented_list_icon_size">24dp</dimen>
+    <dimen name="segmented_list_leading_icon_spacing">16dp</dimen>
+    <dimen name="segmented_list_trailing_icon_spacing">12dp</dimen>
+    <dimen name="segmented_list_text_spacing">2dp</dimen>
+    <dimen name="account_card_margin">10dp</dimen>
+    <dimen name="account_card_corner_radius">10dp</dimen>
+    <dimen name="account_card_elevation">10dp</dimen>
+    <dimen name="account_card_padding">10dp</dimen>
+    <dimen name="account_name_text_size">40sp</dimen>
+    <dimen name="account_id_text_size">20sp</dimen>
+    <dimen name="account_section_margin_horizontal">16dp</dimen>
+    <dimen name="account_section_margin_top">16dp</dimen>
+</resources>

@@ -1,0 +1,100 @@
+# 工程架构
+
+## 1. 当前基线
+
+初始化阶段提供可构建的单应用模块、Material 3 主题、基础资源、包目录和最小启动壳。列表页已提供可复用的 Material 3 Expressive 分段列表样式与通用 Adapter，并展示“运动服务”“寝室监测”两个后续功能入口；入口尚未绑定业务页面，数据库、DAO、SharedPreferences 管理器、业务实体和网络实现均未创建。
+
+## 2. 分层与依赖
+
+```text
+app/src/main/java/com/chenbrush/smartcampus/
+├── activity/   页面展示、输入事件、显式 Intent、生命周期
+├── adapter/    RecyclerView 列表适配与复用
+├── db/         SQLiteOpenHelper、库名、表名、列名、升级迁移
+├── dao/        查询、写入、事务、日期去重
+├── pref/       SharedPreferences 读写与键名
+├── model/      不依赖 Android 视图的业务数据对象
+├── network/    Bmob 接入封装预留；当前仅同步依赖
+└── util/       无页面状态的校验、日期、权限、哈希工具
+```
+
+依赖方向：
+
+```text
+activity -> adapter / dao / pref / util / model
+adapter  -> model / util
+dao      -> db / model / util
+pref     -> model
+db       -> model
+network  -> model（Bmob 接入实现时启用）
+```
+
+Activity 不写 SQL、不管理 Cursor、不直接调用云 SDK。DAO 不持有 Activity 或 View。工具类不保存页面状态。
+
+## 3. 页面与导航
+
+页面按 `activity` 包内独立 Activity 实现，布局为 `activity_*.xml`。导航仅使用显式 Intent，子页面返回调用 `finish()`。
+
+计划边界：
+
+- 启动分流：登录页或首页。
+- 登录页 <-> 注册页。
+- 首页 -> 运动打卡、排行榜、宿舍监测、个人中心。
+- 运动打卡 -> 历史记录；目标设置可用页面或对话框。
+- 个人中心 -> 资料修改、退出登录。
+
+页面不得通过隐式 Intent、路由表或 Fragment 导航实现。
+
+## 4. 状态与数据所有权
+
+- `pref`：登录会话及过期时间、用户摘要、每日目标、权限状态、环境阈值和设备开关。
+- `db`：仅负责数据库定义和版本迁移。
+- `dao`：唯一允许访问 SQLite 的层，负责条件查询、事务及同一日期打卡记录去重。
+- `model`：用户、打卡记录、环境记录；排行榜模型待实现排行榜功能时再增加。
+
+会话检查与受保护页面分流在后续功能任务中实现。退出登录必须清除会话并重设任务栈，不能依赖页面自行记忆登录状态。
+
+## 5. 异步模型
+
+- SQLite 读写和任何未来网络请求都必须在工作线程执行。
+- 页面提交操作后不能在结果返回前假定成功；结果切回主线程后再更新 UI、进度或提示。
+- Activity 销毁后不得向失效 View 回写结果；后续实现需明确任务取消或生命周期保护方式。
+
+## 6. 云平台接入决策
+
+班级排行榜云平台已由 LeanCloud 改为 Bmob。当前阶段只完成文档要求的模块级依赖同步：
+
+- Bmob Android SDK 4.2.5
+- RxJava 3.1.9、RxAndroid 3.0.2
+- OkHttp 4.8.1、Okio 2.2.2
+- Gson 2.8.5
+
+这些版本统一登记在 `gradle/libs.versions.toml`，由模块级 `app/build.gradle.kts` 引用。`settings.gradle.kts` 已包含 Maven Central，无需增加额外仓库。
+
+Okio 的直接依赖声明为文档指定的 `2.2.2`；由于 OkHttp `4.8.1` 的传递依赖要求 `2.7.0`，Gradle 的版本冲突解析实际选择 `2.7.0`。当前不对其强制降级，避免引入与 OkHttp 的运行时兼容风险。
+
+当前没有添加 `BmobApp`、Bmob Manifest 权限或 ContentProvider、排行榜实体、网络封装、上报/查询逻辑或界面。Application ID 留待后续功能任务从本地未提交配置注入，不进入源码和资源。
+
+Bmob `4.2.5` 自带通知辅助类，在目标版本为 Android 37 时会触发 `NotificationPermission` Lint 检查。由于当前没有通知功能或相关调用，`app/build.gradle.kts` 暂不放开通知权限，仅关闭该项 Lint；实现通知能力时必须重新评估并移除该豁免。
+
+后续排行榜采用 Bmob `CZZYRankRecord` 表，字段为 `studentId`、`nickName`、`className`、`steps`、`date`。日期统一使用 `yyyy-MM-dd`；同一学生同一天按 `studentId + date` 查询，存在则更新，否则新增，禁止直接重复 `save()`。
+
+Bmob SDK 的 Manifest 默认声明 `allowBackup=true`；应用通过 Manifest 合并规则保留自身的 `allowBackup=false` 和备份排除策略，不能为了接入 SDK 放开本地账号数据备份。
+
+## 7. 安全设计
+
+- 密码使用随机盐和标准密码派生函数，验证使用恒定时间比较；禁止明文、MD5 或单次 SHA。
+- 仅写入必要用户信息；日志不输出密码、哈希、盐或凭据。
+- 自动备份关闭，避免本地账号数据在无明确策略时进入系统备份。
+- 外部输入、Intent 参数和数据库查询结果均需校验；Cursor 和资源必须关闭。
+- 后续新增网络能力时只允许 HTTPS，密钥不进入版本控制。
+
+## 8. 界面基线
+
+- 使用 `Theme.Material3.DayNight.NoActionBar`、动态色彩和统一品牌色板。
+- 基础色包括黛青、朱砂、米白、赭石、竹青；夜间模式使用独立语义色。
+- 组件和视觉由资源驱动，不在布局中散落颜色、尺寸和用户文案。
+- `ListFragment` 的 `RecyclerView` 使用 `SegmentedListAdapter` 和 `SegmentedListItemStyler`，按 Material 3 Expressive 分段列表基线呈现：项间距 `2dp`，首项 `16dp/4dp`、中间项 `4dp`、末项 `4dp/16dp`，单项为 `16dp` 全圆角。
+- 分段列表当前展示“运动服务”“寝室监测”两个入口，不填充运动或监测业务数据；后续接入真实业务数据时映射为 `SegmentedListAdapter.Item` 并调用 `submitItems()`，不得向生产页面填充演示数据。
+- 传统文化纹样只作低干扰装饰，不能牺牲对比度、触控尺寸或性能。
+

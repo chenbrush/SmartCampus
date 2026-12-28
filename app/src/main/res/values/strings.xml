@@ -1,0 +1,26 @@
+<resources>
+    <string name="app_name">智慧校园</string>
+    <string name="nav_main">首页</string>
+    <string name="nav_list">功能列表</string>
+    <string name="nav_account">账户</string>
+    <!-- TODO: Remove or change this placeholder text -->
+    <string name="hello_blank_fragment">Hello blank fragment</string>
+    <string name="main_welcome_back">欢迎回来</string>
+    <string name="main_title">主界面</string>
+    <string name="main_today_rank">今日排名</string>
+    <string name="main_today_step">今日走了：</string>
+    <string name="main_remain_of_above">距离上一位还有</string>
+    <string name="main_dominate_data">寝室数据</string>
+    <string name="temp">温度</string>
+    <string name="hum">湿度</string>
+    <string name="fan">风扇</string>
+    <string name="lamp">灯光</string>
+    <string name="list">列表</string>
+    <string name="list_empty">暂无列表内容</string>
+    <string name="list_sport_service">运动服务</string>
+    <string name="list_dorm_monitoring">寝室监测</string>
+    <string name="account_setting">账户设置</string>
+    <string name="account_change_name">账户名字更改</string>
+    <string name="account_change_student_id">账户学号更改</string>
+    <string name="account_logout">退出账户</string>
+</resources>
