@@ -178,7 +178,7 @@ public class RankActivity extends AppCompatActivity {
         recyclerView.setAdapter(adapter);
         adapter.submitList(records);
 
-        binding.progressRank.setVisibility(View.GONE);
+        binding.progressRank.hide();
         binding.tvRankEmpty.setVisibility(View.GONE);
         binding.tvRankError.setVisibility(View.GONE);
         binding.btnRankRetry.setVisibility(View.GONE);
@@ -186,7 +186,7 @@ public class RankActivity extends AppCompatActivity {
     }
 
     private void showLoading() {
-        binding.progressRank.setVisibility(View.VISIBLE);
+        binding.progressRank.show();
         binding.rvRank.setVisibility(View.GONE);
         binding.tvRankEmpty.setVisibility(View.GONE);
         binding.tvRankError.setVisibility(View.GONE);
@@ -194,7 +194,7 @@ public class RankActivity extends AppCompatActivity {
     }
 
     private void showEmpty() {
-        binding.progressRank.setVisibility(View.GONE);
+        binding.progressRank.hide();
         binding.rvRank.setVisibility(View.GONE);
         binding.tvRankError.setVisibility(View.GONE);
         binding.btnRankRetry.setVisibility(View.GONE);
@@ -202,7 +202,7 @@ public class RankActivity extends AppCompatActivity {
     }
 
     private void showNetworkError(BmobException error) {
-        binding.progressRank.setVisibility(View.GONE);
+        binding.progressRank.hide();
         binding.rvRank.setVisibility(View.GONE);
         binding.tvRankEmpty.setVisibility(View.GONE);
         if (error == null) {
@@ -223,7 +223,7 @@ public class RankActivity extends AppCompatActivity {
     }
 
     private void showConfigError() {
-        binding.progressRank.setVisibility(View.GONE);
+        binding.progressRank.hide();
         binding.rvRank.setVisibility(View.GONE);
         binding.tvRankEmpty.setVisibility(View.GONE);
         binding.btnRankRetry.setVisibility(View.GONE);

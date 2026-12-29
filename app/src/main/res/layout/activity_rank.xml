@@ -104,68 +104,74 @@
             android:paddingEnd="@dimen/rank_page_padding_horizontal"
             android:paddingBottom="16dp">
 
-            <LinearLayout
+            <FrameLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical">
+                android:layout_height="wrap_content">
 
-            <com.google.android.material.progressindicator.CircularProgressIndicator
-                android:id="@+id/progress_rank"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/rank_list_margin_top"
-                android:layout_gravity="center"
-                android:indeterminate="true"
-                android:visibility="gone"
-                app:indicatorColor="?attr/colorPrimary"
-                app:trackColor="?attr/colorSurfaceContainerLow"
-                tools:visibility="visible" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
 
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/rv_rank"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/rank_list_margin_top"
-                android:clipToPadding="false"
-                android:nestedScrollingEnabled="false"
-                android:scrollbars="vertical"
-                app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-                tools:itemCount="5"
-                tools:listitem="@layout/item_rank" />
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/rv_rank"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rank_list_margin_top"
+                        android:clipToPadding="false"
+                        android:nestedScrollingEnabled="false"
+                        android:scrollbars="vertical"
+                        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+                        tools:itemCount="5"
+                        tools:listitem="@layout/item_rank" />
 
-            <TextView
-                android:id="@+id/tv_rank_empty"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/rank_list_margin_top"
-                android:gravity="center"
-                android:text="@string/rank_empty"
-                android:textAppearance="?attr/textAppearanceBodyLarge"
-                android:textColor="?attr/colorOnSurfaceVariant"
-                android:visibility="gone"
-                tools:visibility="visible" />
+                    <TextView
+                        android:id="@+id/tv_rank_empty"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rank_list_margin_top"
+                        android:gravity="center"
+                        android:text="@string/rank_empty"
+                        android:textAppearance="?attr/textAppearanceBodyLarge"
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:visibility="gone"
+                        tools:visibility="visible" />
 
-            <TextView
-                android:id="@+id/tv_rank_error"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/rank_list_margin_top"
-                android:gravity="center"
-                android:text="@string/rank_error_network"
-                android:textAppearance="?attr/textAppearanceBodyLarge"
-                android:textColor="?attr/colorError"
-                android:visibility="gone" />
+                    <TextView
+                        android:id="@+id/tv_rank_error"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rank_list_margin_top"
+                        android:gravity="center"
+                        android:text="@string/rank_error_network"
+                        android:textAppearance="?attr/textAppearanceBodyLarge"
+                        android:textColor="?attr/colorError"
+                        android:visibility="gone" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_rank_retry"
-                style="@style/Widget.Material3Expressive.Button.OutlinedButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginTop="@dimen/rank_form_gap"
-                android:text="@string/rank_retry"
-                android:visibility="gone" />
-            </LinearLayout>
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_rank_retry"
+                        style="@style/Widget.Material3Expressive.Button.OutlinedButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_horizontal"
+                        android:layout_marginTop="@dimen/rank_form_gap"
+                        android:text="@string/rank_retry"
+                        android:visibility="gone" />
+                </LinearLayout>
+
+                <!-- Material 1.14.0 尚无 Widget.Material3Expressive.LoadingIndicator，使用 Material 3 基线样式。 -->
+                <!-- LoadingIndicator.hide() 只将视图设为 INVISIBLE，因此悬浮在列表上方，避免留下空白滚动区。 -->
+                <com.google.android.material.loadingindicator.LoadingIndicator
+                    android:id="@+id/progress_rank"
+                    style="@style/Widget.Material3.LoadingIndicator"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="top|center_horizontal"
+                    android:layout_marginTop="@dimen/rank_list_margin_top"
+                    android:visibility="gone"
+                    app:indicatorColor="?attr/colorPrimary"
+                    tools:visibility="visible" />
+            </FrameLayout>
         </androidx.core.widget.NestedScrollView>
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>

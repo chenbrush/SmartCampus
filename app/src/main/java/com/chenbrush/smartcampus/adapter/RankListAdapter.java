@@ -83,7 +83,7 @@ public final class RankListAdapter
         private final MaterialCardView card;
         private final TextView positionView;
         private final TextView nickNameView;
-        private final TextView classNameView;
+        private final TextView studentIdView;
         private final Chip selfChip;
         private final TextView stepsView;
 
@@ -92,7 +92,7 @@ public final class RankListAdapter
             card = itemView.findViewById(R.id.card_rank_item);
             positionView = itemView.findViewById(R.id.tv_rank_position);
             nickNameView = itemView.findViewById(R.id.tv_rank_nickname);
-            classNameView = itemView.findViewById(R.id.tv_rank_class);
+            studentIdView = itemView.findViewById(R.id.tv_rank_student_id);
             selfChip = itemView.findViewById(R.id.chip_rank_self);
             stepsView = itemView.findViewById(R.id.tv_rank_steps);
         }
@@ -106,14 +106,12 @@ public final class RankListAdapter
 
             String nickName = record.getNickName();
             if (TextUtils.isEmpty(nickName)) {
-                nickName = TextUtils.isEmpty(record.getStudentId())
-                        ? itemView.getContext().getString(R.string.rank_unknown_nickname)
-                        : record.getStudentId();
+                nickName = itemView.getContext().getString(R.string.rank_unknown_nickname);
             }
             nickNameView.setText(nickName);
-            classNameView.setText(TextUtils.isEmpty(record.getClassName())
+            studentIdView.setText(TextUtils.isEmpty(record.getStudentId())
                     ? ""
-                    : record.getClassName());
+                    : record.getStudentId());
 
             int steps = record.getSteps() == null ? 0 : record.getSteps();
             stepsView.setText(NumberFormat.getIntegerInstance(Locale.getDefault())

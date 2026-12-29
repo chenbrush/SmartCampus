@@ -46,14 +46,14 @@
                 tools:text="同学昵称" />
 
             <TextView
-                android:id="@+id/tv_rank_class"
+                android:id="@+id/tv_rank_student_id"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:textAppearance="?attr/textAppearanceBodySmall"
                 android:textColor="?attr/colorOnSurfaceVariant"
-                tools:text="CZZYiot2026-2027-251" />
+                tools:text="20260001" />
         </LinearLayout>
 
         <com.google.android.material.chip.Chip

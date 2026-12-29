@@ -86,6 +86,7 @@ dependencies {
     implementation(libs.okio)
     implementation(libs.gson)
     implementation(libs.fragment)
+    implementation("com.github.Netsnake-TN:ExpressivepullToRefresh:v1.0.5")
     testImplementation(libs.junit)
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.ext.junit)
