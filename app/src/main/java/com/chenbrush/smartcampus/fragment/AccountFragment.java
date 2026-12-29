@@ -15,6 +15,7 @@ import android.view.ViewGroup;
 import com.chenbrush.smartcampus.LoginActivity;
 import com.chenbrush.smartcampus.R;
 import com.chenbrush.smartcampus.adapter.SegmentedListAdapter;
+import com.chenbrush.smartcampus.activity.ChangeNicknameActivity;
 import com.chenbrush.smartcampus.databinding.FragmentAccountBinding;
 import com.chenbrush.smartcampus.pref.SessionPrefs;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -107,6 +108,8 @@ public class AccountFragment extends Fragment {
         listAdapter.setOnItemClickListener((item, position) -> {
             if (item.getId() == ITEM_ID_LOGOUT) {
                 showLogoutConfirmation();
+            } else if (item.getId() == ITEM_ID_CHANGE_NAME) {
+                startActivity(ChangeNicknameActivity.createIntent(requireContext()));
             }
         });
         refreshAccountSummary();
@@ -157,13 +160,6 @@ public class AccountFragment extends Fragment {
                 new SegmentedListAdapter.Item(
                         ITEM_ID_CHANGE_NAME,
                         getString(R.string.account_change_name),
-                        null,
-                        0,
-                        0
-                ),
-                new SegmentedListAdapter.Item(
-                        ITEM_ID_CHANGE_STUDENT_ID,
-                        getString(R.string.account_change_student_id),
                         null,
                         0,
                         0

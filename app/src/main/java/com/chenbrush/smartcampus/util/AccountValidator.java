@@ -119,12 +119,9 @@ public final class AccountValidator {
             return studentIdResult;
         }
 
-        String normalizedNickName = normalizeProfileText(nickName);
-        if (normalizedNickName.isEmpty()) {
-            return ValidationResult.invalid(Field.NICK_NAME, Reason.NICK_NAME_EMPTY);
-        }
-        if (normalizedNickName.length() > MAX_NICK_NAME_LENGTH) {
-            return ValidationResult.invalid(Field.NICK_NAME, Reason.NICK_NAME_TOO_LONG);
+        ValidationResult nickNameResult = validateNickName(nickName);
+        if (!nickNameResult.isValid()) {
+            return nickNameResult;
         }
 
         String normalizedClassName = normalizeProfileText(className);
@@ -167,6 +164,26 @@ public final class AccountValidator {
         if (!STUDENT_ID_PATTERN.matcher(studentId).matches()) {
             return ValidationResult.invalid(Field.STUDENT_ID, Reason.STUDENT_ID_INVALID);
         }
+        return ValidationResult.valid();
+    }
+
+    @NonNull
+    public static ValidationResult validateNickName(@Nullable String nickName) {
+        String normalizedNickName = normalizeProfileText(nickName);
+        if (normalizedNickName.isEmpty()) {
+            return ValidationResult.invalid(
+                    Field.NICK_NAME,
+                    Reason.NICK_NAME_EMPTY
+            );
+        }
+
+        if (normalizedNickName.length() > MAX_NICK_NAME_LENGTH) {
+            return ValidationResult.invalid(
+                    Field.NICK_NAME,
+                    Reason.NICK_NAME_TOO_LONG
+            );
+        }
+
         return ValidationResult.valid();
     }
 }

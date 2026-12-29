@@ -107,6 +107,33 @@ public class AccountValidatorTest {
         assertFalse(AccountValidator.validateLogin("20260001", "").isValid());
     }
 
+    @Test
+    public void validateNickName_acceptsNameAtLengthLimit() {
+        String twentyCharacters = "01234567890123456789";
+
+        assertTrue(AccountValidator.validateNickName(" 青禾 ").isValid());
+        assertTrue(AccountValidator.validateNickName(twentyCharacters).isValid());
+    }
+
+    @Test
+    public void validateNickName_rejectsEmptyOrTooLongName() {
+        assertReason(
+                AccountValidator.validateNickName(null),
+                AccountValidator.Field.NICK_NAME,
+                AccountValidator.Reason.NICK_NAME_EMPTY
+        );
+        assertReason(
+                AccountValidator.validateNickName("   "),
+                AccountValidator.Field.NICK_NAME,
+                AccountValidator.Reason.NICK_NAME_EMPTY
+        );
+        assertReason(
+                AccountValidator.validateNickName("012345678901234567890"),
+                AccountValidator.Field.NICK_NAME,
+                AccountValidator.Reason.NICK_NAME_TOO_LONG
+        );
+    }
+
     private static void assertReason(
             AccountValidator.ValidationResult result,
             AccountValidator.Field field,

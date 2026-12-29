@@ -14,7 +14,8 @@
         app:layout_constraintTop_toTopOf="parent"
         app:title="@string/list_dorm_monitoring"
         app:titleTextAppearance="@style/TextAppearance.Material3.TitleLarge.Emphasized"
-        app:navigationIcon="@drawable/arrow_back_24px"/>
+        app:navigationIcon="@drawable/arrow_back_24px"
+        app:navigationIconTint="?attr/colorOnSurface" />
 
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/card_sensors"

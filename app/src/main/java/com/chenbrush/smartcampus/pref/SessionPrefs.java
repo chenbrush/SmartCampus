@@ -83,6 +83,12 @@ public final class SessionPrefs {
                 .apply();
     }
 
+    public void updateNickName(String nickName) {
+        preferences.edit()
+                .putString(KEY_NICK_NAME, nickName)
+                .apply();
+    }
+
     public void clear() {
         preferences.edit().clear().apply();
     }

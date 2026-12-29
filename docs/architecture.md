@@ -2,7 +2,9 @@
 
 ## 1. 当前基线
 
-应用已提供 Material 3 Expressive 主题、基础资源和统一分层。本地登录、注册与自动登录已完成：`db` 包维护 `users` 表，`dao.UserDao` 负责用户查询、注册与登录校验，`util.PasswordHasher` 使用随机盐和 PBKDF2，`pref.SessionPrefs` 保存 7 天有效会话。`LoginActivity` 是启动入口，有效会话自动进入 `MainActivity`；主界面、运动、宿舍和排行榜页面均检查会话。列表页已提供可复用的 Material 3 Expressive 分段列表样式与通用 Adapter，并展示“运动服务”“寝室监测”两个入口。“运动服务”可设置今日步数并同步到 Bmob，首页与运动页展示班级排名摘要，“查看排行榜”进入前 20 名详情页。“寝室监测”已通过 `network.DormitoryCloudRepository` 接入 NLE 云平台，首页“寝室数据”卡片与 `DormitorySensorActivity` 共同观察五项云端读数并每 5 秒刷新；首页可按设备在线状态控制风扇与灯光，监测页保持只读；阈值告警、运动打卡历史和环境记录表仍待对应功能实现。
+应用已提供 Material 3 Expressive 主题、基础资源和统一分层。本地登录、注册与自动登录已完成：`db` 包维护 `users` 表，`dao.UserDao` 负责用户查询、注册、登录校验与昵称更新，`util.PasswordHasher` 使用随机盐和 PBKDF2，`pref.SessionPrefs` 保存 7 天有效会话。账户页可进入 `activity.ChangeNicknameActivity` 修改昵称，成功后同时更新数据库和当前会话摘要；学号为登录账号与排行榜关联标识，其修改能力尚未实现。`LoginActivity` 是启动入口，有效会话自动进入 `MainActivity`；主界面、运动、宿舍和排行榜页面均检查会话。列表页已提供可复用的 Material 3 Expressive 分段列表样式与通用 Adapter，并展示“运动服务”“寝室监测”两个入口。“运动服务”可设置今日步数并同步到 Bmob，首页与运动页展示班级排名摘要，“查看排行榜”进入前 20 名详情页。“寝室监测”已通过 `network.DormitoryCloudRepository` 接入 NLE 云平台，首页“寝室数据”卡片与 `DormitorySensorActivity` 共同观察五项云端读数并每 5 秒刷新；首页可按设备在线状态控制风扇与灯光，监测页保持只读；阈值告警、运动打卡历史和环境记录表仍待对应功能实现。
+
+应用不启用 Material You 壁纸动态配色，浅色与深色模式始终使用 `colors.xml` 和对应夜间资源定义的传统文化语义色；工具栏返回图标跟随当前模式的 `colorOnSurface`。
 
 ## 2. 分层与依赖
 

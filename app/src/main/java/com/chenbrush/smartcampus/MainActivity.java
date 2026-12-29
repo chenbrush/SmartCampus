@@ -12,7 +12,6 @@ import androidx.viewpager2.widget.ViewPager2;
 import com.chenbrush.smartcampus.adapter.ViewPagerAdapter;
 import com.chenbrush.smartcampus.pref.SessionPrefs;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
-import com.google.android.material.color.DynamicColors;
 
 import org.jspecify.annotations.Nullable;
 
@@ -35,7 +34,6 @@ public class MainActivity extends AppCompatActivity {
 
         EdgeToEdge.enable(this);
         getWindow().setNavigationBarContrastEnforced(false);
-        DynamicColors.applyToActivitiesIfAvailable(getApplication());
         setContentView(R.layout.activity_main);
 
         BottomNavigationView navigationView = findViewById(R.id.navigation);

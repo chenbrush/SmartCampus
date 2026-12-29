@@ -28,6 +28,11 @@ public final class UserDao {
         DUPLICATE_STUDENT_ID
     }
 
+    public enum NicknameUpdateResult {
+        SUCCESS,
+        USER_NOT_FOUND
+    }
+
     private static final byte[] DUMMY_SALT = new byte[]{
             (byte) 0x53, (byte) 0x6D, (byte) 0x61, (byte) 0x72,
             (byte) 0x74, (byte) 0x43, (byte) 0x61, (byte) 0x6D,
@@ -115,6 +120,35 @@ public final class UserDao {
             throw error;
         } catch (SQLException error) {
             throw new IllegalStateException("Unable to save user", error);
+        }
+    }
+
+    @WorkerThread
+    @NonNull
+    public NicknameUpdateResult updateNickname(
+            @NonNull String studentId,
+            @NonNull String newNickName
+    ) {
+        String normalizedStudentId = AccountValidator.normalizeIdentifier(studentId);
+        String normalizedNickName = AccountValidator.normalizeProfileText(newNickName);
+        if (!AccountValidator.validateNickName(normalizedNickName).isValid()) {
+            throw new IllegalArgumentException("Nickname is invalid");
+        }
+
+        ContentValues values = new ContentValues();
+        values.put(SmartCampusDatabaseHelper.COLUMN_NICK_NAME, normalizedNickName);
+        try {
+            int updatedRows = databaseHelper.getWritableDatabase().update(
+                    SmartCampusDatabaseHelper.TABLE_USERS,
+                    values,
+                    SmartCampusDatabaseHelper.COLUMN_STUDENT_ID + " = ?",
+                    new String[]{normalizedStudentId}
+            );
+            return updatedRows == 1
+                    ? NicknameUpdateResult.SUCCESS
+                    : NicknameUpdateResult.USER_NOT_FOUND;
+        } catch (SQLException error) {
+            throw new IllegalStateException("Unable to update nickname", error);
         }
     }
 

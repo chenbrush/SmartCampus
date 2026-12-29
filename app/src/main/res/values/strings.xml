@@ -28,6 +28,12 @@
     <string name="account_setting">账户设置</string>
     <string name="account_change_name">账户名字更改</string>
     <string name="account_change_student_id">账户学号更改</string>
+    <string name="account_change_nickname_title">修改昵称</string>
+    <string name="account_change_nickname_subtitle">新昵称会显示在账户页，并用于之后的步数上报；学号和密码不会改变。</string>
+    <string name="account_change_nickname_save">保存新昵称</string>
+    <string name="account_change_nickname_success">昵称已修改</string>
+    <string name="account_change_nickname_failed">昵称修改失败，请稍后重试</string>
+    <string name="account_change_nickname_unchanged">新昵称与当前昵称相同</string>
     <string name="account_logout">退出账户</string>
     <string name="account_unknown_user">未命名用户</string>
     <string name="account_identity_summary">学号：%1$s\n班级：%2$s</string>
