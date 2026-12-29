@@ -67,6 +67,7 @@ dependencies {
     implementation(libs.activity.ktx)
     implementation(libs.appcompat)
     implementation(libs.constraintlayout)
+    implementation(libs.swiperefreshlayout)
     implementation(libs.material)
     implementation(libs.recyclerview)
     implementation(libs.bmob.android.sdk)

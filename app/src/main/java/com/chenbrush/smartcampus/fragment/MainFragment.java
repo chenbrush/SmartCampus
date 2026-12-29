@@ -11,8 +11,8 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 
-import com.chenbrush.smartcampus.R;
 import com.chenbrush.smartcampus.databinding.FragmentMainBinding;
+import com.chenbrush.smartcampus.pref.StepPrefs;
 
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
@@ -34,6 +34,7 @@ public class MainFragment extends Fragment {
     private String mParam2;
 
     private FragmentMainBinding binding;
+    private StepPrefs stepPrefs;
 
     public MainFragment() {
         // Required empty public constructor
@@ -64,6 +65,7 @@ public class MainFragment extends Fragment {
             mParam1 = getArguments().getString(ARG_PARAM1);
             mParam2 = getArguments().getString(ARG_PARAM2);
         }
+        stepPrefs = new StepPrefs(requireContext());
     }
 
     @Override
@@ -83,5 +85,22 @@ public class MainFragment extends Fragment {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, 0);
             return insets;
         });
+
+        refreshTodaySteps();
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        refreshTodaySteps();
+    }
+
+    private void refreshTodaySteps() {
+        if (binding == null) {
+            return;
+        }
+        binding.tvStepNumber.setText(String.valueOf(stepPrefs.getTodaySteps()));
+        binding.progressStep.setMax(stepPrefs.getGoalSteps());
+        binding.progressStep.setProgress(stepPrefs.getTodaySteps(), true);
     }
 }

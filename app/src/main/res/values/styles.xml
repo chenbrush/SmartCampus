@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Material 1.14.0 未提供 Expressive 版本的 CardView 样式，继续使用 Material 3 基线。 -->
     <style name="Widget.SmartCampus.SegmentedListItem" parent="Widget.Material3.CardView.Filled">
         <item name="cardBackgroundColor">?attr/colorSurfaceContainerLow</item>
         <item name="cardElevation">0dp</item>

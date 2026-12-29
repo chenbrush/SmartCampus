@@ -5,9 +5,9 @@
 ## 当前状态
 
 - Java + XML Views 原生 Android 工程，包名 `com.chenbrush.smartcampus`。
-- Material 3 主题、传统文化基础色板和资源目录已建立。
+- Material 3 Expressive 主题、传统文化基础色板和资源目录已建立。
 - 已建立 `activity / adapter / db / dao / pref / model / network / util` 分层目录。
-- 保留最小启动壳 `MainActivity`，列表页提供 Material 3 分段列表样式与通用 Adapter，当前展示“运动服务”“寝室监测”两个入口，尚未接入对应业务页面。
+- 保留最小启动壳 `MainActivity`，列表页提供 Material 3 Expressive 分段列表样式与通用 Adapter，当前展示“运动服务”“寝室监测”两个入口，尚未接入对应业务页面。
 - 登录注册、首页、运动打卡、环境监测等功能尚未开发。
 - 排行榜已实现只读查询：按“班级 + 日期”查询 Bmob 表 `CZZYRankRecord`，按步数降序展示前 20 名并高亮本人；步数上报（先查后更新或新增）尚未实现。
 - 排行榜云平台为 Bmob；客户端依赖已同步，`SmartCampus` 会在本地配置了 Application ID 时初始化，ID 仅从 `local.properties`（`bmob.applicationId`）、Gradle 属性或环境变量读取，不进入版本控制。
@@ -19,8 +19,8 @@
 | 语言 | Java 11 |
 | Gradle / AGP | 9.6.0 / 9.5.3 |
 | Android SDK | min 29，compile/target 37 |
-| 界面 | XML Views、AppCompat、Material 3、ConstraintLayout |
-| 列表 | RecyclerView + Adapter/ViewHolder + DiffUtil，Material 3 分段列表样式 |
+| 界面 | XML Views、AppCompat、Material 3 Expressive、ConstraintLayout |
+| 列表 | RecyclerView + Adapter/ViewHolder + DiffUtil，Material 3 Expressive 分段列表样式 |
 | 本地数据 | SharedPreferences + SQLite，不引入 Room |
 | 页面跳转 | 显式 Intent |
 | 云平台 | Bmob Android SDK 4.2.5 + RxJava 3 / RxAndroid 3 |

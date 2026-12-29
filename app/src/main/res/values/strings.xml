@@ -41,4 +41,9 @@
     <string name="rank_self_badge">我</string>
     <string name="rank_steps_unit">步</string>
     <string name="rank_unknown_nickname">未知昵称</string>
+    <string name="edit_today_step">编辑今日步数</string>
+    <string name="today_step_input_hint">今日步数</string>
+    <string name="today_step_invalid">请输入有效的非负整数步数</string>
+    <string name="action_confirm">确认</string>
+    <string name="action_cancel">取消</string>
 </resources>

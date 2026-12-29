@@ -25,7 +25,7 @@
 - 包名与 `applicationId`：`com.chenbrush.smartcampus`。
 - 构建：Gradle Wrapper 9.6.0、Android Gradle Plugin 9.5.3。
 - Android：`minSdk = 29`、`compileSdk = 37`、`targetSdk = 37`。
-- UI：AppCompat、Material 3、ConstraintLayout、RecyclerView；统一使用项目主题和资源。
+- UI：AppCompat、Material 3 Expressive（Material Components `1.14.0`）、ConstraintLayout、RecyclerView；统一使用项目主题和资源。
 - 本地存储：SharedPreferences 保存轻量配置与会话；SQLite 保存业务数据；不引入 Room 替代方案。
 - 页面导航：仅使用显式 Intent、`startActivity()` 和 `finish()`；不使用隐式 Intent、路由框架或 Fragment 导航。
 - 不为单一功能随意引入依赖。新增依赖前必须说明用途，并优先使用 Android SDK 或现有依赖。
@@ -93,7 +93,9 @@
 
 ## 7. 界面与资源规范
 
-- 遵循 Material 3 设计语义，采用黛青、朱砂、米白、赭石、竹青等传统文化配色；装饰不能降低可读性。
+- 遵循 Material 3 Expressive 设计语义，采用黛青、朱砂、米白、赭石、竹青等传统文化配色；装饰不能降低可读性。
+- 主题必须继承 `Theme.Material3Expressive.*`，新页面和新组件优先使用 `Widget.Material3Expressive.*`、Emphasized 文字样式以及 Expressive 组件和动效；默认组件样式由 Expressive 主题统一提供，不要无必要地显式写死为 `Widget.Material3.*`。
+- 当前 Material 版本没有对应 `Widget.Material3Expressive.*` 样式时（例如 CardView、TextInputLayout、Chip），可使用 Material 3 对应样式作为兼容基线，并在文档或代码注释中注明原因；依赖升级后应重新评估。
 - 页面使用 `MaterialToolbar`、`MaterialCardView`、`TextInputLayout`、Material Button、Chip、ProgressIndicator、Snackbar 等统一组件。
 - 用户可见文本放 `strings.xml`，颜色放 `colors.xml`，间距放 `dimens.xml`，主题属性放主题文件。
 - 布局文件命名：页面 `activity_*.xml`、列表项 `item_*.xml`、对话框 `dialog_*.xml`、复用块 `view_*.xml`。

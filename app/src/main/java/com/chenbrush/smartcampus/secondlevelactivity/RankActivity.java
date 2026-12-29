@@ -22,6 +22,7 @@ import com.chenbrush.smartcampus.network.RankRepository;
 import com.chenbrush.smartcampus.pref.SessionPrefs;
 import com.chenbrush.smartcampus.util.DateUtil;
 import com.google.android.material.datepicker.MaterialDatePicker;
+import com.google.android.material.color.MaterialColors;
 
 import java.util.List;
 
@@ -86,6 +87,13 @@ public class RankActivity extends AppCompatActivity {
         binding.btnRankDate.setOnClickListener(view -> showDatePicker());
         binding.btnRankQuery.setOnClickListener(view -> performQuery());
         binding.btnRankRetry.setOnClickListener(view -> performQuery());
+        binding.swipeRankRefresh.setOnRefreshListener(this::refreshFromSwipe);
+        binding.swipeRankRefresh.setColorSchemeColors(
+                MaterialColors.getColor(
+                        binding.swipeRankRefresh,
+                        androidx.appcompat.R.attr.colorPrimary
+                )
+        );
     }
 
     private void showDatePicker() {
@@ -105,25 +113,50 @@ public class RankActivity extends AppCompatActivity {
     }
 
     private void performQuery() {
+        performQuery(false);
+    }
+
+    private void refreshFromSwipe() {
+        performQuery(true);
+    }
+
+    private void performQuery(boolean fromSwipe) {
         if (TextUtils.isEmpty(BuildConfig.BMOB_APPLICATION_ID)) {
+            if (fromSwipe) {
+                binding.swipeRankRefresh.setRefreshing(false);
+            }
             showConfigError();
             return;
         }
 
         String className = getString(R.string.rank_class_fixed_value);
-        showLoading();
+        if (!fromSwipe) {
+            showLoading();
+        }
         rankRepository.queryTopRankings(className, selectedDate, new RankRepository.Callback() {
             @Override
             public void onSuccess(List<CZZYRankRecord> records) {
-                postToUi(() -> showRankings(records));
+                postToUi(() -> {
+                    showRankings(records);
+                    stopSwipeRefresh(fromSwipe);
+                });
             }
 
             @Override
             public void onError(BmobException error) {
                 Log.w(TAG, "query rankings failed", error);
-                postToUi(() -> showNetworkError(error));
+                postToUi(() -> {
+                    showNetworkError(error);
+                    stopSwipeRefresh(fromSwipe);
+                });
             }
         });
+    }
+
+    private void stopSwipeRefresh(boolean fromSwipe) {
+        if (fromSwipe) {
+            binding.swipeRankRefresh.setRefreshing(false);
+        }
     }
 
     private void showRankings(List<CZZYRankRecord> records) {

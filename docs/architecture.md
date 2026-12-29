@@ -2,7 +2,7 @@
 
 ## 1. 当前基线
 
-初始化阶段提供可构建的单应用模块、Material 3 主题、基础资源、包目录和最小启动壳。列表页已提供可复用的 Material 3 Expressive 分段列表样式与通用 Adapter，并展示“运动服务”“寝室监测”两个后续功能入口；“运动服务”下的“查看排行榜”已接入只读排行榜页，数据库、DAO 与登录会话写入逻辑仍未创建。
+初始化阶段提供可构建的单应用模块、Material 3 Expressive 主题、基础资源、包目录和最小启动壳。列表页已提供可复用的 Material 3 Expressive 分段列表样式与通用 Adapter，并展示“运动服务”“寝室监测”两个后续功能入口；“运动服务”下的“查看排行榜”已接入只读排行榜页，数据库、DAO 与登录会话写入逻辑仍未创建。
 
 ## 2. 分层与依赖
 
@@ -91,7 +91,8 @@ Bmob SDK 的 Manifest 默认声明 `allowBackup=true`；应用通过 Manifest �
 
 ## 8. 界面基线
 
-- 使用 `Theme.Material3.DayNight.NoActionBar`、动态色彩和统一品牌色板。
+- 主题继承 `Theme.Material3Expressive.DayNight.NoActionBar`，配合动态色彩和统一品牌色板。Toolbar、BottomNavigationView、ProgressIndicator、ButtonGroup 以及未显式覆盖样式的 Button 由该主题映射到 Expressive 样式；描边按钮等非默认变体显式使用 `Widget.Material3Expressive.*`。
+- 当前 Material Components `1.14.0` 未提供 CardView、TextInputLayout、Chip 的 `Widget.Material3Expressive.*` 对应样式，这些组件保留 Material 3 基线；`TextAppearance.Material3.*.Emphasized` 属于 Expressive 强调字形，可继续用于标题。后续升级 Material 版本时应复查并优先迁移到 Expressive 样式。
 - 基础色包括黛青、朱砂、米白、赭石、竹青；夜间模式使用独立语义色。
 - 组件和视觉由资源驱动，不在布局中散落颜色、尺寸和用户文案。
 - `ListFragment` 的 `RecyclerView` 使用 `SegmentedListAdapter` 和 `SegmentedListItemStyler`，按 Material 3 Expressive 分段列表基线呈现：项间距 `2dp`，首项 `16dp/4dp`、中间项 `4dp`、末项 `4dp/16dp`，单项为 `16dp` 全圆角。
