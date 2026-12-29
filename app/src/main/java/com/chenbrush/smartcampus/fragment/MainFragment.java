@@ -12,15 +12,20 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 
+import com.google.android.material.snackbar.Snackbar;
+
 import com.chenbrush.smartcampus.BuildConfig;
 import com.chenbrush.smartcampus.R;
 import com.chenbrush.smartcampus.databinding.FragmentMainBinding;
 import com.chenbrush.smartcampus.model.CZZYRankRecord;
+import com.chenbrush.smartcampus.model.DormitorySensorSnapshot;
 import com.chenbrush.smartcampus.model.RankingSummary;
+import com.chenbrush.smartcampus.network.DormitoryCloudRepository;
 import com.chenbrush.smartcampus.network.RankRepository;
 import com.chenbrush.smartcampus.pref.SessionPrefs;
 import com.chenbrush.smartcampus.pref.StepPrefs;
 import com.chenbrush.smartcampus.util.DateUtil;
+import com.chenbrush.smartcampus.util.DormitorySensorFormatter;
 
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
@@ -52,7 +57,15 @@ public class MainFragment extends Fragment {
     private StepPrefs stepPrefs;
     private SessionPrefs sessionPrefs;
     private RankRepository rankRepository;
+    private DormitoryCloudRepository dormitoryCloudRepository;
     private int rankingRequestId;
+    private DormitorySensorSnapshot latestDormitorySnapshot =
+            DormitorySensorSnapshot.loading();
+    private boolean updatingDormitorySwitches;
+    private boolean fanControlInFlight;
+    private boolean lampControlInFlight;
+    private boolean fanAwaitingRefresh;
+    private boolean lampAwaitingRefresh;
 
     public MainFragment() {
         // Required empty public constructor
@@ -86,6 +99,9 @@ public class MainFragment extends Fragment {
         stepPrefs = new StepPrefs(requireContext());
         sessionPrefs = new SessionPrefs(requireContext());
         rankRepository = new RankRepository();
+        dormitoryCloudRepository = DormitoryCloudRepository.getInstance(
+                requireContext().getApplicationContext()
+        );
     }
 
     @Override
@@ -107,6 +123,229 @@ public class MainFragment extends Fragment {
         });
 
         binding.btnHomeRankRetry.setOnClickListener(button -> syncTodayRanking());
+        bindDormitoryData();
+    }
+
+    private void bindDormitoryData() {
+        binding.swMainFan.setOnCheckedChangeListener((button, isChecked) -> {
+            if (!updatingDormitorySwitches) {
+                requestFanPower(isChecked);
+            }
+        });
+        binding.swMainLamp.setOnCheckedChangeListener((button, isChecked) -> {
+            if (!updatingDormitorySwitches) {
+                requestLampPower(isChecked);
+            }
+        });
+
+        DormitorySensorSnapshot initialSnapshot =
+                dormitoryCloudRepository.getSnapshots().getValue();
+        renderDormitorySnapshot(initialSnapshot == null
+                ? DormitorySensorSnapshot.loading()
+                : initialSnapshot);
+        dormitoryCloudRepository.getSnapshots().observe(
+                getViewLifecycleOwner(),
+                this::renderDormitorySnapshot
+        );
+    }
+
+    private void renderDormitorySnapshot(DormitorySensorSnapshot snapshot) {
+        if (binding == null) {
+            return;
+        }
+        latestDormitorySnapshot = snapshot;
+        binding.tvMainTemp.setText(DormitorySensorFormatter.formatReading(
+                requireContext(),
+                snapshot.getTemperature(),
+                R.string.sensor_unit_temperature
+        ));
+        binding.tvMainHum.setText(DormitorySensorFormatter.formatReading(
+                requireContext(),
+                snapshot.getHumidity(),
+                R.string.sensor_unit_humidity
+        ));
+        binding.tvMainLight.setText(DormitorySensorFormatter.formatReading(
+                requireContext(),
+                snapshot.getLight(),
+                R.string.sensor_unit_light
+        ));
+
+        updateDormitorySwitches(snapshot, true);
+        binding.tvMainDormStatus.setText(
+                DormitorySensorFormatter.formatStatus(requireContext(), snapshot)
+        );
+    }
+
+    private void updateDormitorySwitches(
+            DormitorySensorSnapshot snapshot,
+            boolean snapshotArrived
+    ) {
+        if (binding == null) {
+            return;
+        }
+        if (snapshotArrived && !fanControlInFlight) {
+            fanAwaitingRefresh = false;
+        }
+        if (snapshotArrived && !lampControlInFlight) {
+            lampAwaitingRefresh = false;
+        }
+        if (!fanControlInFlight && !fanAwaitingRefresh) {
+            setSwitchCheckedSilently(
+                    snapshot.getFanState() == DormitorySensorSnapshot.SwitchState.ON,
+                    binding.swMainFan
+            );
+        }
+        if (!lampControlInFlight && !lampAwaitingRefresh) {
+            setSwitchCheckedSilently(
+                    snapshot.getLampState() == DormitorySensorSnapshot.SwitchState.ON,
+                    binding.swMainLamp
+            );
+        }
+        binding.swMainFan.setEnabled(
+                snapshot.canControlFan()
+                        && !fanControlInFlight
+                        && !fanAwaitingRefresh
+        );
+        binding.swMainLamp.setEnabled(
+                snapshot.canControlLamp()
+                        && !lampControlInFlight
+                        && !lampAwaitingRefresh
+        );
+    }
+
+    private void setSwitchCheckedSilently(
+            boolean checked,
+            com.google.android.material.materialswitch.MaterialSwitch materialSwitch
+    ) {
+        updatingDormitorySwitches = true;
+        try {
+            materialSwitch.setChecked(checked);
+        } finally {
+            updatingDormitorySwitches = false;
+        }
+    }
+
+    private void requestFanPower(boolean powerOn) {
+        if (binding == null
+                || fanControlInFlight
+                || fanAwaitingRefresh
+                || !latestDormitorySnapshot.canControlFan()) {
+            restoreFanSwitch();
+            return;
+        }
+
+        fanControlInFlight = true;
+        updateDormitorySwitches(latestDormitorySnapshot, false);
+        dormitoryCloudRepository.setFanPower(
+                powerOn,
+                new DormitoryCloudRepository.ControlCallback() {
+                    @Override
+                    public void onSuccess(boolean acceptedPowerOn) {
+                        fanControlInFlight = false;
+                        fanAwaitingRefresh = binding != null;
+                        if (binding != null) {
+                            updateDormitorySwitches(latestDormitorySnapshot, false);
+                            showDormitoryMessage(R.string.main_control_accepted);
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(DormitoryCloudRepository.ControlError error) {
+                        fanControlInFlight = false;
+                        fanAwaitingRefresh = false;
+                        if (binding != null) {
+                            updateDormitorySwitches(latestDormitorySnapshot, false);
+                            showDormitoryMessage(controlErrorMessage(error));
+                        }
+                    }
+                }
+        );
+    }
+
+    private void requestLampPower(boolean powerOn) {
+        if (binding == null
+                || lampControlInFlight
+                || lampAwaitingRefresh
+                || !latestDormitorySnapshot.canControlLamp()) {
+            restoreLampSwitch();
+            return;
+        }
+
+        lampControlInFlight = true;
+        updateDormitorySwitches(latestDormitorySnapshot, false);
+        dormitoryCloudRepository.setLampPower(
+                powerOn,
+                new DormitoryCloudRepository.ControlCallback() {
+                    @Override
+                    public void onSuccess(boolean acceptedPowerOn) {
+                        lampControlInFlight = false;
+                        lampAwaitingRefresh = binding != null;
+                        if (binding != null) {
+                            updateDormitorySwitches(latestDormitorySnapshot, false);
+                            showDormitoryMessage(R.string.main_control_accepted);
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(DormitoryCloudRepository.ControlError error) {
+                        lampControlInFlight = false;
+                        lampAwaitingRefresh = false;
+                        if (binding != null) {
+                            updateDormitorySwitches(latestDormitorySnapshot, false);
+                            showDormitoryMessage(controlErrorMessage(error));
+                        }
+                    }
+                }
+        );
+    }
+
+    private void restoreFanSwitch() {
+        if (binding == null) {
+            return;
+        }
+        setSwitchCheckedSilently(
+                latestDormitorySnapshot.getFanState()
+                        == DormitorySensorSnapshot.SwitchState.ON,
+                binding.swMainFan
+        );
+    }
+
+    private void restoreLampSwitch() {
+        if (binding == null) {
+            return;
+        }
+        setSwitchCheckedSilently(
+                latestDormitorySnapshot.getLampState()
+                        == DormitorySensorSnapshot.SwitchState.ON,
+                binding.swMainLamp
+        );
+    }
+
+    private void showDormitoryMessage(int messageRes) {
+        if (binding == null) {
+            return;
+        }
+        Snackbar.make(binding.getRoot(), messageRes, Snackbar.LENGTH_SHORT).show();
+    }
+
+    private static int controlErrorMessage(
+            DormitoryCloudRepository.ControlError error
+    ) {
+        switch (error) {
+            case CONFIGURATION:
+                return R.string.main_control_error_configuration;
+            case AUTHENTICATION:
+                return R.string.main_control_error_authentication;
+            case NETWORK:
+                return R.string.main_control_error_network;
+            case NOT_AVAILABLE:
+                return R.string.main_control_error_offline;
+            case IN_PROGRESS:
+                return R.string.main_control_error_in_progress;
+            case CLOUD:
+            default:
+                return R.string.main_control_error_cloud;
+        }
     }
 
     @Override
@@ -225,6 +464,8 @@ public class MainFragment extends Fragment {
     @Override
     public void onDestroyView() {
         rankingRequestId++;
+        fanAwaitingRefresh = false;
+        lampAwaitingRefresh = false;
         binding = null;
         super.onDestroyView();
     }

@@ -7,15 +7,27 @@ plugins {
 val localProperties = Properties().apply {
     val localPropertiesFile = rootProject.file("local.properties")
     if (localPropertiesFile.exists()) {
-        localPropertiesFile.inputStream().use { load(it) }
+        localPropertiesFile.reader(Charsets.UTF_8).use { load(it) }
     }
 }
 
-fun bmobApplicationId(): String {
-    return localProperties.getProperty("bmob.applicationId")
-        ?: providers.gradleProperty("bmob.applicationId").orNull
-        ?: System.getenv("BMOB_APPLICATION_ID")
-        ?: ""
+fun configValue(
+    propertyName: String,
+    environmentName: String,
+    defaultValue: String = ""
+): String {
+    return localProperties.getProperty(propertyName)
+        ?: providers.gradleProperty(propertyName).orNull
+        ?: System.getenv(environmentName)
+        ?: defaultValue
+}
+
+fun buildConfigString(value: String): String {
+    return "\"" + value
+        .replace("\\", "\\\\")
+        .replace("\"", "\\\"")
+        .replace("\n", "\\n")
+        .replace("\r", "\\r") + "\""
 }
 
 android {
@@ -36,7 +48,68 @@ android {
         buildConfigField(
             "String",
             "BMOB_APPLICATION_ID",
-            "\"${bmobApplicationId().replace("\\", "\\\\").replace("\"", "\\\"")}\""
+            buildConfigString(configValue("bmob.applicationId", "BMOB_APPLICATION_ID"))
+        )
+        buildConfigField(
+            "String",
+            "NLE_CLOUD_ACCOUNT",
+            buildConfigString(configValue("nlecloud.account", "NLE_CLOUD_ACCOUNT"))
+        )
+        buildConfigField(
+            "String",
+            "NLE_CLOUD_PASSWORD",
+            buildConfigString(configValue("nlecloud.password", "NLE_CLOUD_PASSWORD"))
+        )
+        buildConfigField(
+            "String",
+            "NLE_CLOUD_BASE_URL",
+            buildConfigString(
+                configValue(
+                    "nlecloud.baseUrl",
+                    "NLE_CLOUD_BASE_URL",
+                    "https://api.nlecloud.com/"
+                )
+            )
+        )
+        buildConfigField(
+            "String",
+            "NLE_CLOUD_DEVICE_ID",
+            buildConfigString(
+                configValue("nlecloud.deviceId", "NLE_CLOUD_DEVICE_ID", "100018969")
+            )
+        )
+        buildConfigField(
+            "String",
+            "NLE_CLOUD_TAG_TEMP",
+            buildConfigString(configValue("nlecloud.tagTemp", "NLE_CLOUD_TAG_TEMP", "m_temp"))
+        )
+        buildConfigField(
+            "String",
+            "NLE_CLOUD_TAG_HUM",
+            buildConfigString(configValue("nlecloud.tagHum", "NLE_CLOUD_TAG_HUM", "m_hum"))
+        )
+        buildConfigField(
+            "String",
+            "NLE_CLOUD_TAG_LIGHT",
+            buildConfigString(
+                configValue("nlecloud.tagLight", "NLE_CLOUD_TAG_LIGHT", "m_light")
+            )
+        )
+        buildConfigField(
+            "String",
+            "NLE_CLOUD_TAG_FAN",
+            buildConfigString(configValue("nlecloud.tagFan", "NLE_CLOUD_TAG_FAN", "m_fan"))
+        )
+        buildConfigField(
+            "String",
+            "NLE_CLOUD_TAG_LAMP",
+            buildConfigString(
+                configValue(
+                    "nlecloud.tagLamp",
+                    "NLE_CLOUD_TAG_LAMP",
+                    "m_rotating_lamp"
+                )
+            )
         )
     }
 
@@ -86,7 +159,6 @@ dependencies {
     implementation(libs.okio)
     implementation(libs.gson)
     implementation(libs.fragment)
-    implementation("com.github.Netsnake-TN:ExpressivepullToRefresh:v1.0.5")
     testImplementation(libs.junit)
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.ext.junit)

@@ -2,6 +2,7 @@ package com.chenbrush.smartcampus.util;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -12,6 +13,7 @@ import java.time.format.DateTimeParseException;
 public final class DateUtil {
 
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ISO_LOCAL_DATE;
+    private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm:ss");
 
     private DateUtil() {
     }
@@ -44,5 +46,11 @@ public final class DateUtil {
         } catch (DateTimeParseException ignored) {
             return false;
         }
+    }
+
+    public static String formatLocalTime(long epochMillis) {
+        return Instant.ofEpochMilli(epochMillis)
+                .atZone(ZoneId.systemDefault())
+                .format(TIME_FORMATTER);
     }
 }

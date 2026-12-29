@@ -308,7 +308,7 @@
                                 android:layout_width="0dp"
                                 android:layout_weight="1"
                                 android:layout_height="wrap_content"
-                                android:text="光照度"
+                                android:text="@string/light"
                                 android:textSize="20sp"/>
 
                             <TextView
@@ -340,7 +340,9 @@
                                 android:id="@+id/sw_main_fan"
                                 android:layout_width="0dp"
                                 android:layout_weight="1"
-                                android:layout_height="wrap_content"/>
+                                android:layout_height="wrap_content"
+                                android:contentDescription="@string/fan"
+                                android:enabled="false"/>
 
                         </LinearLayout>
 
@@ -362,9 +364,20 @@
                                 android:id="@+id/sw_main_lamp"
                                 android:layout_width="0dp"
                                 android:layout_weight="1"
-                                android:layout_height="wrap_content"/>
+                                android:layout_height="wrap_content"
+                                android:contentDescription="@string/lamp"
+                                android:enabled="false"/>
 
                         </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/tv_main_dorm_status"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/dorm_status_spacing"
+                            android:text="@string/sensor_status_loading"
+                            android:textAppearance="?attr/textAppearanceBodyMedium"
+                            android:textColor="?attr/colorOnSurfaceVariant" />
 
                     </LinearLayout>
 

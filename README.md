@@ -1,6 +1,6 @@
 # 智慧校园（SmartCampus）
 
-面向在校学生的 Android 原生校园运动健康与服务应用。项目依据《智慧校园项目规划方案_登录功能版.docx》和《项目一上报排行Android 工程配置.pdf》建设，当前已完成本地登录、注册、会话保持与自动登录，并接入 Bmob 排行榜上报、更新与查询。
+面向在校学生的 Android 原生校园运动健康与服务应用。项目依据《智慧校园项目规划方案_登录功能版.docx》和《项目一上报排行Android 工程配置.pdf》建设，当前已完成本地登录、注册、会话保持与自动登录，接入 Bmob 排行榜上报、更新与查询，并接入 NLE 云平台展示寝室环境、读取设备状态及控制首页风扇和灯光。
 
 ## 当前状态
 
@@ -14,6 +14,8 @@
 - 排行榜已实现上报与查询：运动页按 `studentId + date` 将今日步数同步到 Bmob 表 `CZZYRankRecord`，存在则更新、不存在则新增，并读取今日排名、距上一位步数和榜一步数；排行榜详情页按“班级 + 日期”查询，按步数降序展示前 20 名并高亮本人。
 - `CZZYRankRecord.steps` 使用 `Number` 接收云端数值，兼容 Bmob Android SDK 4.2.5 在查询时把较大整数转为科学计数法后的二次反序列化，避免读取排行榜时报 `9002 / string to list error`。
 - 排行榜云平台为 Bmob；客户端依赖已同步，`SmartCampus` 会在本地配置了 Application ID 时初始化，ID 仅从 `local.properties`（`bmob.applicationId`）、Gradle 属性或环境变量读取，不进入版本控制。
+- 寝室监测已接入 NLE 云平台：首页“寝室数据”卡片和寝室监测页共用同一数据源，展示温度、湿度、光照度及风扇、灯光状态；页面处于活跃状态时立即刷新并每 5 秒轮询一次，失败时保留上次成功读数并提示状态。首页可控制风扇（`m_fan`）和灯光（`m_rotating_lamp`），设备离线或云平台不可达时两个开关自动禁用并置灰，恢复在线后重新启用；监测页仍只读展示。
+- NLE 账号、密码与设备/传感器配置仅从 `local.properties`、Gradle 属性或环境变量注入 `BuildConfig`，不进入版本控制；Access Token 只保存在进程内存中，不写入 SharedPreferences 或日志。网络请求使用项目既有 OkHttp 4.8.1 + Gson 2.8.5 直连 HTTPS 接口，不引入额外依赖。
 
 ## 技术基线
 
@@ -26,8 +28,9 @@
 | 列表 | RecyclerView + Adapter/ViewHolder + DiffUtil，Material 3 Expressive 分段列表样式 |
 | 本地数据 | SharedPreferences + SQLite，不引入 Room |
 | 页面跳转 | 显式 Intent |
-| 云平台 | Bmob Android SDK 4.2.5 + RxJava 3 / RxAndroid 3 |
-| 云平台配套 | OkHttp 4.8.1、Okio 2.2.2（声明版本）、Gson 2.8.5 |
+| 排行榜云平台 | Bmob Android SDK 4.2.5 + RxJava 3 / RxAndroid 3 |
+| 寝室监测云平台 | NLE 开放平台 HTTPS API |
+| 网络与序列化配套 | OkHttp 4.8.1、Okio 2.2.2（声明版本）、Gson 2.8.5 |
 
 Okio 按附件在版本目录中声明为 `2.2.2`；因 OkHttp `4.8.1` 的传递依赖要求 `2.7.0`，Gradle 当前实际解析为 `2.7.0`。
 
@@ -44,7 +47,7 @@ SmartCampus/
 │       │   ├── dao/
 │       │   ├── db/
 │       │   ├── model/
-│       │   ├── network/        # Bmob 排行榜上报、更新与查询封装
+│       │   ├── network/        # Bmob 排行榜与 NLE 寝室监测云接入封装
 │       │   ├── pref/
 │       │   └── util/
 │       └── res/

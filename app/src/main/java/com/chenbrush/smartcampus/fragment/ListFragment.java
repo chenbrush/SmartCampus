@@ -13,6 +13,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 
+import com.chenbrush.smartcampus.DormitorySensorActivity;
 import com.chenbrush.smartcampus.SportActivity;
 import com.chenbrush.smartcampus.adapter.SegmentedListAdapter;
 import com.chenbrush.smartcampus.databinding.FragmentListBinding;
@@ -60,6 +61,8 @@ public class ListFragment extends Fragment {
         listAdapter.setOnItemClickListener((item, position) -> {
             if (position == 0) {
                 startActivity(new Intent(requireContext(), SportActivity.class));
+            } else if (position == 1) {
+                startActivity(new Intent(requireContext(), DormitorySensorActivity.class));
             }
         });
     }

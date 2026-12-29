@@ -2,7 +2,7 @@
 
 ## 1. 当前基线
 
-应用已提供 Material 3 Expressive 主题、基础资源和统一分层。本地登录、注册与自动登录已完成：`db` 包维护 `users` 表，`dao.UserDao` 负责用户查询、注册与登录校验，`util.PasswordHasher` 使用随机盐和 PBKDF2，`pref.SessionPrefs` 保存 7 天有效会话。`LoginActivity` 是启动入口，有效会话自动进入 `MainActivity`；主界面、运动、宿舍和排行榜页面均检查会话。列表页已提供可复用的 Material 3 Expressive 分段列表样式与通用 Adapter，并展示“运动服务”“寝室监测”两个入口。“运动服务”可设置今日步数并同步到 Bmob，首页与运动页展示班级排名摘要，“查看排行榜”进入前 20 名详情页。运动打卡历史和环境记录表仍待对应功能实现。
+应用已提供 Material 3 Expressive 主题、基础资源和统一分层。本地登录、注册与自动登录已完成：`db` 包维护 `users` 表，`dao.UserDao` 负责用户查询、注册与登录校验，`util.PasswordHasher` 使用随机盐和 PBKDF2，`pref.SessionPrefs` 保存 7 天有效会话。`LoginActivity` 是启动入口，有效会话自动进入 `MainActivity`；主界面、运动、宿舍和排行榜页面均检查会话。列表页已提供可复用的 Material 3 Expressive 分段列表样式与通用 Adapter，并展示“运动服务”“寝室监测”两个入口。“运动服务”可设置今日步数并同步到 Bmob，首页与运动页展示班级排名摘要，“查看排行榜”进入前 20 名详情页。“寝室监测”已通过 `network.DormitoryCloudRepository` 接入 NLE 云平台，首页“寝室数据”卡片与 `DormitorySensorActivity` 共同观察五项云端读数并每 5 秒刷新；首页可按设备在线状态控制风扇与灯光，监测页保持只读；阈值告警、运动打卡历史和环境记录表仍待对应功能实现。
 
 ## 2. 分层与依赖
 
@@ -14,7 +14,7 @@ app/src/main/java/com/chenbrush/smartcampus/
 ├── dao/        查询、写入、事务、日期去重
 ├── pref/       SharedPreferences 读写与键名
 ├── model/      不依赖 Android 视图的业务数据对象
-├── network/    Bmob 接入封装；已实现排行榜上报、更新与查询
+├── network/    Bmob 排行榜与 NLE 寝室监测云接入封装
 └── util/       无页面状态的校验、日期、权限、哈希工具
 ```
 
@@ -26,7 +26,7 @@ adapter  -> model / util
 dao      -> db / model / util
 pref     -> model
 db       -> model
-network  -> model（已实现排行榜上报、更新与查询）
+network  -> model（已实现 Bmob 排行榜与 NLE 寝室数据解析、轮询、在线状态检查和控制）
 ```
 
 Activity 不写 SQL、不管理 Cursor、不直接调用云 SDK。DAO 不持有 Activity 或 View。工具类不保存页面状态。
@@ -56,7 +56,7 @@ Activity 不写 SQL、不管理 Cursor、不直接调用云 SDK。DAO 不持有 
 
 ## 5. 异步模型
 
-- SQLite 读写和网络请求都必须在工作线程执行；用户注册与登录通过单线程 `ExecutorService` 执行，Bmob 请求通过单线程 `CLOUD_EXECUTOR` 串行执行，结果统一切回主线程后再更新 UI、进度或提示。
+- SQLite 读写和网络请求都必须在工作线程执行；用户注册与登录通过单线程 `ExecutorService` 执行，Bmob 请求通过单线程 `CLOUD_EXECUTOR` 串行执行；NLE 请求通过 OkHttp 异步 `enqueue()` 执行并合并重叠请求，结果统一切回主线程后再更新 UI、进度或提示。
 - 页面提交操作后不在结果返回前假定成功；结果切回主线程后再更新 UI、进度或提示。
 - Activity 销毁后回调会检查生命周期与 ViewBinding，不再向失效 View 回写结果。
 
@@ -83,6 +83,16 @@ Bmob Android SDK `4.2.5` 查询结果时会先把 JSON 数组解析为 `List`，
 
 Bmob SDK 的 Manifest 默认声明 `allowBackup=true`；应用通过 Manifest 合并规则保留自身的 `allowBackup=false` 和备份排除策略，不能为了接入 SDK 放开本地账号数据备份。
 
+### NLE 寝室监测云接入
+
+寝室监测使用 NLE 开放平台 HTTPS API：`POST Users/Login` 获取 Access Token，`GET Devices/Status?devIds=...` 读取目标设备在线状态，`GET devices/{deviceId}/Sensors?apiTags=...` 按标签读取五项传感器。Access Token 通过 `AccessToken` 请求头传递，仅缓存在 `DormitoryCloudRepository` 进程内存中；登录失败、接口拒绝或应用进程重启后重新认证。
+
+仓库未把 `app/libs/nlecloudII.jar` 作为模块依赖：该胖包自带旧版 Gson、OkHttp、Okio 与 Retrofit，会与项目基线产生重复类冲突，且其 `SensorInfo.Value` 固定声明为 `String`，无法兼容云端实际返回的 JSON 数字。当前实现复用项目已声明的 OkHttp 4.8.1 与 Gson 2.8.5，使用 `DormitoryCloudPayloadParser` 以 JSON 树兼容数字、字符串和布尔读数，不增加新依赖。
+
+`DormitoryCloudRepository` 以单例 `LiveData<DormitorySensorSnapshot>` 作为首页与监测页唯一数据源：只有存在活跃观察者时启动，首次立即请求，之后每 `5000ms` 请求一次；同一时刻最多一个 NLE 请求在执行。每轮先按设备 ID 解析 `IsOnline`，再读取五项传感器；刷新失败时保留上次成功快照并标记为过期且禁用控制，避免把旧数据伪装成最新数据。账号、密码、设备 ID、基础 URL 与传感器标签通过 `local.properties`、Gradle 属性或环境变量注入 `BuildConfig`，禁止硬编码或提交真实凭据；日志只记录阶段、HTTP 状态码与异常类型，不输出账号、密码、令牌或原始响应。
+
+首页风扇和灯光分别通过 `POST Cmds?deviceId=...&apiTag=m_fan` 与 `apiTag=m_rotating_lamp` 控制，请求体 `1` 表示开启、`0` 表示关闭。`DormitoryCloudRepository` 仅在最近一次刷新成功、目标设备在线且该开关读数有效时允许下发；请求处理中拒绝重复提交。只有云平台响应 `Status == 0` 才视为指令已接受，随后立即作废旧轮询并重新读取真实状态；失败时恢复开关、发布错误快照并禁用控制。`MainFragment` 根据快照动态设置 `MaterialSwitch.enabled`，离线、云平台不可达、读数缺失或控制处理中时开关禁用并按主题禁用态置灰，恢复在线并取得新快照后自动重新启用。`DormitorySensorActivity` 仍为只读状态列表。
+
 ## 7. 安全设计
 
 - 密码使用 16 字节随机盐和 `PBKDF2WithHmacSHA256`（210,000 次迭代）派生，验证使用 `MessageDigest.isEqual` 恒定时间比较；禁止明文、MD5 或单次 SHA。
@@ -101,5 +111,6 @@ Bmob SDK 的 Manifest 默认声明 `allowBackup=true`；应用通过 Manifest �
 - 登录与注册使用 Material 3 基线 `TextInputLayout`（当前 Material 1.14.0 未提供 Expressive 对应样式）、Expressive 强调标题与按钮样式，并通过可滚动容器适配软键盘和字体放大。
 - `ListFragment` 的 `RecyclerView` 使用 `SegmentedListAdapter` 和 `SegmentedListItemStyler`，按 Material 3 Expressive 分段列表基线呈现：项间距 `2dp`，首项 `16dp/4dp`、中间项 `4dp`、末项 `4dp/16dp`，单项为 `16dp` 全圆角。
 - 分段列表当前展示“运动服务”“寝室监测”两个入口，不填充运动或监测业务数据；后续接入真实业务数据时映射为 `SegmentedListAdapter.Item` 并调用 `submitItems()`，不得向生产页面填充演示数据。
+- 首页“寝室数据”卡片与 `DormitorySensorActivity` 的分段列表共用 `DormitorySensorFormatter`：温度、湿度、光照度带单位展示，状态行显示加载、最近成功更新时间、失败重试、设备离线或数据过期提示。首页风扇与灯光使用可操作 `MaterialSwitch`，以云端最新读数和设备在线状态决定选中态与可用态；监测页对应项继续只读展示“开启/关闭”。
 - 传统文化纹样只作低干扰装饰，不能牺牲对比度、触控尺寸或性能。
 
