@@ -1,6 +1,6 @@
 # 智慧校园（SmartCampus）
 
-面向在校学生的 Android 原生校园运动健康与服务应用。项目依据《智慧校园项目规划方案_登录功能版.docx》和《项目一上报排行Android 工程配置.pdf》建设，当前已完成本地登录、注册、会话保持与自动登录，并接入 Bmob 排行榜只读查询。
+面向在校学生的 Android 原生校园运动健康与服务应用。项目依据《智慧校园项目规划方案_登录功能版.docx》和《项目一上报排行Android 工程配置.pdf》建设，当前已完成本地登录、注册、会话保持与自动登录，并接入 Bmob 排行榜上报、更新与查询。
 
 ## 当前状态
 
@@ -11,7 +11,8 @@
 - 启动入口为 `LoginActivity`，有效会话会自动进入 `MainActivity`；会话有效期为 7 天，过期、退出或会话信息不完整时会清除本地会话并回到登录页。
 - 登录页可显式进入注册页，注册成功后返回并预填学号；账户页展示当前用户摘要并提供退出登录。
 - 列表页提供 Material 3 Expressive 分段列表样式与通用 Adapter，展示“运动服务”“寝室监测”两个入口。
-- 排行榜已实现只读查询：按“班级 + 日期”查询 Bmob 表 `CZZYRankRecord`，按步数降序展示前 20 名并高亮本人；步数上报（先查后更新或新增）尚未实现。
+- 排行榜已实现上报与查询：运动页按 `studentId + date` 将今日步数同步到 Bmob 表 `CZZYRankRecord`，存在则更新、不存在则新增，并读取今日排名、距上一位步数和榜一步数；排行榜详情页按“班级 + 日期”查询，按步数降序展示前 20 名并高亮本人。
+- `CZZYRankRecord.steps` 使用 `Number` 接收云端数值，兼容 Bmob Android SDK 4.2.5 在查询时把较大整数转为科学计数法后的二次反序列化，避免读取排行榜时报 `9002 / string to list error`。
 - 排行榜云平台为 Bmob；客户端依赖已同步，`SmartCampus` 会在本地配置了 Application ID 时初始化，ID 仅从 `local.properties`（`bmob.applicationId`）、Gradle 属性或环境变量读取，不进入版本控制。
 
 ## 技术基线
@@ -43,7 +44,7 @@ SmartCampus/
 │       │   ├── dao/
 │       │   ├── db/
 │       │   ├── model/
-│       │   ├── network/        # Bmob 接入预留，当前仅同步依赖
+│       │   ├── network/        # Bmob 排行榜上报、更新与查询封装
 │       │   ├── pref/
 │       │   └── util/
 │       └── res/
@@ -70,5 +71,5 @@ SmartCampus/
 
 - `AGENTS.md`：所有后续开发必须遵守的项目规则。
 - `docs/requirements.md`：从规划文档提取并确认的需求基线、状态和验收范围。
-- `docs/architecture.md`：包分层、页面边界、数据设计与云服务占位决策。
+- `docs/architecture.md`：包分层、页面边界、数据设计与云平台接入决策。
 

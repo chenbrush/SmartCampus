@@ -10,6 +10,12 @@
     <string name="main_today_rank">今日排名</string>
     <string name="main_today_step">今日走了：</string>
     <string name="main_remain_of_above">距离上一位还有</string>
+    <string name="main_rank_value">第 %1$d 名</string>
+    <string name="main_steps_value">%1$s 步</string>
+    <string name="main_rank_first_place">已到榜首</string>
+    <string name="rank_status_syncing">正在同步今日排行…</string>
+    <string name="rank_status_sync_failed">排行同步失败，请检查网络后重试</string>
+    <string name="rank_value_placeholder" translatable="false">--</string>
     <string name="main_dominate_data">寝室数据</string>
     <string name="temp">温度</string>
     <string name="hum">湿度</string>

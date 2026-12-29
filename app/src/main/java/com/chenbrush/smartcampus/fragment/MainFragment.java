@@ -1,21 +1,34 @@
 package com.chenbrush.smartcampus.fragment;
 
 import android.os.Bundle;
+import android.text.TextUtils;
+import android.util.Log;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
 
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 
-import android.view.LayoutInflater;
-import android.view.View;
-import android.view.ViewGroup;
-
+import com.chenbrush.smartcampus.BuildConfig;
+import com.chenbrush.smartcampus.R;
 import com.chenbrush.smartcampus.databinding.FragmentMainBinding;
+import com.chenbrush.smartcampus.model.CZZYRankRecord;
+import com.chenbrush.smartcampus.model.RankingSummary;
+import com.chenbrush.smartcampus.network.RankRepository;
+import com.chenbrush.smartcampus.pref.SessionPrefs;
 import com.chenbrush.smartcampus.pref.StepPrefs;
+import com.chenbrush.smartcampus.util.DateUtil;
 
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
+
+import java.text.NumberFormat;
+import java.util.Locale;
+
+import cn.bmob.v3.exception.BmobException;
 
 /**
  * A simple {@link Fragment} subclass.
@@ -23,6 +36,8 @@ import org.jspecify.annotations.Nullable;
  * create an instance of this fragment.
  */
 public class MainFragment extends Fragment {
+
+    private static final String TAG = "MainFragment";
 
     // TODO: Rename parameter arguments, choose names that match
     // the fragment initialization parameters, e.g. ARG_ITEM_NUMBER
@@ -35,6 +50,9 @@ public class MainFragment extends Fragment {
 
     private FragmentMainBinding binding;
     private StepPrefs stepPrefs;
+    private SessionPrefs sessionPrefs;
+    private RankRepository rankRepository;
+    private int rankingRequestId;
 
     public MainFragment() {
         // Required empty public constructor
@@ -66,6 +84,8 @@ public class MainFragment extends Fragment {
             mParam2 = getArguments().getString(ARG_PARAM2);
         }
         stepPrefs = new StepPrefs(requireContext());
+        sessionPrefs = new SessionPrefs(requireContext());
+        rankRepository = new RankRepository();
     }
 
     @Override
@@ -86,13 +106,14 @@ public class MainFragment extends Fragment {
             return insets;
         });
 
-        refreshTodaySteps();
+        binding.btnHomeRankRetry.setOnClickListener(button -> syncTodayRanking());
     }
 
     @Override
     public void onResume() {
         super.onResume();
         refreshTodaySteps();
+        syncTodayRanking();
     }
 
     private void refreshTodaySteps() {
@@ -102,5 +123,109 @@ public class MainFragment extends Fragment {
         binding.tvStepNumber.setText(String.valueOf(stepPrefs.getTodaySteps()));
         binding.progressStep.setMax(stepPrefs.getGoalSteps());
         binding.progressStep.setProgress(stepPrefs.getTodaySteps(), true);
+        binding.tvBackAccount.setText(sessionPrefs.getNickName());
+    }
+
+    private void syncTodayRanking() {
+        if (binding == null || rankRepository == null) {
+            return;
+        }
+        int requestId = ++rankingRequestId;
+        showRankingLoading();
+
+        if (TextUtils.isEmpty(BuildConfig.BMOB_APPLICATION_ID)) {
+            showRankingError(requestId, R.string.rank_error_config, false);
+            return;
+        }
+
+        CZZYRankRecord record = new CZZYRankRecord();
+        record.setStudentId(sessionPrefs.getStudentId());
+        record.setNickName(sessionPrefs.getNickName());
+        record.setClassName(sessionPrefs.getClassName());
+        record.setSteps(stepPrefs.getTodaySteps());
+        record.setDate(DateUtil.today());
+
+        rankRepository.syncRanking(record, new RankRepository.SummaryCallback() {
+            @Override
+            public void onSuccess(@NonNull RankingSummary summary) {
+                postRankingResult(requestId, () -> showRankingSummary(summary));
+            }
+
+            @Override
+            public void onError(@NonNull BmobException error) {
+                Log.w(TAG, "sync ranking failed", error);
+                postRankingResult(
+                        requestId,
+                        () -> showRankingError(
+                                requestId,
+                                R.string.rank_status_sync_failed,
+                                true
+                        )
+                );
+            }
+        });
+    }
+
+    private void showRankingLoading() {
+        binding.tvRankNumber.setText(R.string.rank_value_placeholder);
+        binding.tvRemainOfAbove.setText(R.string.rank_value_placeholder);
+        binding.tvFirstStep.setText(R.string.rank_value_placeholder);
+        binding.progressHomeRank.setVisibility(View.VISIBLE);
+        binding.tvHomeRankStatus.setText(R.string.rank_status_syncing);
+        binding.tvHomeRankStatus.setVisibility(View.VISIBLE);
+        binding.btnHomeRankRetry.setVisibility(View.GONE);
+    }
+
+    private void showRankingSummary(@NonNull RankingSummary summary) {
+        NumberFormat numberFormat = NumberFormat.getIntegerInstance(Locale.getDefault());
+        binding.tvRankNumber.setText(getString(
+                R.string.main_rank_value,
+                summary.getRank()
+        ));
+        binding.tvRemainOfAbove.setText(summary.isFirstPlace()
+                ? getString(R.string.main_rank_first_place)
+                : getString(
+                        R.string.main_steps_value,
+                        numberFormat.format(summary.getStepsBehindPrevious())
+                ));
+        binding.tvFirstStep.setText(getString(
+                R.string.main_steps_value,
+                numberFormat.format(summary.getFirstPlaceSteps())
+        ));
+        binding.progressHomeRank.setVisibility(View.GONE);
+        binding.tvHomeRankStatus.setVisibility(View.GONE);
+        binding.btnHomeRankRetry.setVisibility(View.GONE);
+    }
+
+    private void showRankingError(int requestId, int messageRes, boolean retryable) {
+        if (binding == null || requestId != rankingRequestId) {
+            return;
+        }
+        binding.tvRankNumber.setText(R.string.rank_value_placeholder);
+        binding.tvRemainOfAbove.setText(R.string.rank_value_placeholder);
+        binding.tvFirstStep.setText(R.string.rank_value_placeholder);
+        binding.progressHomeRank.setVisibility(View.GONE);
+        binding.tvHomeRankStatus.setText(messageRes);
+        binding.tvHomeRankStatus.setVisibility(View.VISIBLE);
+        binding.btnHomeRankRetry.setVisibility(retryable ? View.VISIBLE : View.GONE);
+    }
+
+    private void postRankingResult(int requestId, Runnable action) {
+        if (binding == null) {
+            return;
+        }
+        View root = binding.getRoot();
+        root.post(() -> {
+            if (binding != null && requestId == rankingRequestId) {
+                action.run();
+            }
+        });
+    }
+
+    @Override
+    public void onDestroyView() {
+        rankingRequestId++;
+        binding = null;
+        super.onDestroyView();
     }
 }

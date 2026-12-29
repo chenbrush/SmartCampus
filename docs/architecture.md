@@ -2,7 +2,7 @@
 
 ## 1. 当前基线
 
-应用已提供 Material 3 Expressive 主题、基础资源和统一分层。本地登录、注册与自动登录已完成：`db` 包维护 `users` 表，`dao.UserDao` 负责用户查询、注册与登录校验，`util.PasswordHasher` 使用随机盐和 PBKDF2，`pref.SessionPrefs` 保存 7 天有效会话。`LoginActivity` 是启动入口，有效会话自动进入 `MainActivity`；主界面、运动、宿舍和排行榜页面均检查会话。列表页已提供可复用的 Material 3 Expressive 分段列表样式与通用 Adapter，并展示“运动服务”“寝室监测”两个入口；“运动服务”下的“查看排行榜”已接入只读排行榜页。运动打卡和环境记录表仍待对应功能实现。
+应用已提供 Material 3 Expressive 主题、基础资源和统一分层。本地登录、注册与自动登录已完成：`db` 包维护 `users` 表，`dao.UserDao` 负责用户查询、注册与登录校验，`util.PasswordHasher` 使用随机盐和 PBKDF2，`pref.SessionPrefs` 保存 7 天有效会话。`LoginActivity` 是启动入口，有效会话自动进入 `MainActivity`；主界面、运动、宿舍和排行榜页面均检查会话。列表页已提供可复用的 Material 3 Expressive 分段列表样式与通用 Adapter，并展示“运动服务”“寝室监测”两个入口。“运动服务”可设置今日步数并同步到 Bmob，首页与运动页展示班级排名摘要，“查看排行榜”进入前 20 名详情页。运动打卡历史和环境记录表仍待对应功能实现。
 
 ## 2. 分层与依赖
 
@@ -14,7 +14,7 @@ app/src/main/java/com/chenbrush/smartcampus/
 ├── dao/        查询、写入、事务、日期去重
 ├── pref/       SharedPreferences 读写与键名
 ├── model/      不依赖 Android 视图的业务数据对象
-├── network/    Bmob 接入封装；已实现排行榜只读查询
+├── network/    Bmob 接入封装；已实现排行榜上报、更新与查询
 └── util/       无页面状态的校验、日期、权限、哈希工具
 ```
 
@@ -26,7 +26,7 @@ adapter  -> model / util
 dao      -> db / model / util
 pref     -> model
 db       -> model
-network  -> model（已实现排行榜只读查询）
+network  -> model（已实现排行榜上报、更新与查询）
 ```
 
 Activity 不写 SQL、不管理 Cursor、不直接调用云 SDK。DAO 不持有 Activity 或 View。工具类不保存页面状态。
@@ -56,7 +56,7 @@ Activity 不写 SQL、不管理 Cursor、不直接调用云 SDK。DAO 不持有 
 
 ## 5. 异步模型
 
-- SQLite 读写和任何未来网络请求都必须在工作线程执行；用户注册与登录通过单线程 `ExecutorService` 执行，结果切回主线程后再更新 UI、进度或提示。
+- SQLite 读写和网络请求都必须在工作线程执行；用户注册与登录通过单线程 `ExecutorService` 执行，Bmob 请求通过单线程 `CLOUD_EXECUTOR` 串行执行，结果统一切回主线程后再更新 UI、进度或提示。
 - 页面提交操作后不在结果返回前假定成功；结果切回主线程后再更新 UI、进度或提示。
 - Activity 销毁后回调会检查生命周期与 ViewBinding，不再向失效 View 回写结果。
 
@@ -73,11 +73,13 @@ Activity 不写 SQL、不管理 Cursor、不直接调用云 SDK。DAO 不持有 
 
 Okio 的直接依赖声明为文档指定的 `2.2.2`；由于 OkHttp `4.8.1` 的传递依赖要求 `2.7.0`，Gradle 的版本冲突解析实际选择 `2.7.0`。当前不对其强制降级，避免引入与 OkHttp 的运行时兼容风险。
 
-已添加 `SmartCampus` 中的 `Bmob.initialize` 入口（仅在本地配置了 Application ID 时执行）、排行榜实体 `CZZYRankRecord`、网络封装 `RankRepository`（只读查询）和 `RankActivity` 界面，并在 Manifest 注册 Bmob 官方 `BmobContentProvider`。步数上报逻辑尚未实现；未添加 `BmobApp` 或冗余 Bmob 权限。Application ID 从 `local.properties` 的 `bmob.applicationId`、Gradle 属性或环境变量注入，不进入源码和资源。
+已添加 `SmartCampus` 中的 `Bmob.initialize` 入口（仅在本地配置了 Application ID 时执行）、排行榜实体 `CZZYRankRecord`、网络封装 `RankRepository` 和 `RankActivity` 界面，并在 Manifest 注册 Bmob 官方 `BmobContentProvider`。`RankRepository` 负责今日步数先查后更新或新增、班级当日排名摘要查询，以及按步数降序查询前 20 名；`RankActivity` 仍为只读展示页。未添加 `BmobApp` 或冗余 Bmob 权限。Application ID 从 `local.properties` 的 `bmob.applicationId`、Gradle 属性或环境变量注入，不进入源码和资源。
 
 Bmob `4.2.5` 自带通知辅助类，在目标版本为 Android 37 时会触发 `NotificationPermission` Lint 检查。由于当前没有通知功能或相关调用，`app/build.gradle.kts` 暂不放开通知权限，仅关闭该项 Lint；实现通知能力时必须重新评估并移除该豁免。
 
 后续排行榜采用 Bmob `CZZYRankRecord` 表，字段为 `studentId`、`nickName`、`className`、`steps`、`date`。日期统一使用 `yyyy-MM-dd`；同一学生同一天按 `studentId + date` 查询，存在则更新，否则新增，禁止直接重复 `save()`。
+
+Bmob Android SDK `4.2.5` 查询结果时会先把 JSON 数组解析为 `List`，再把元素转成 JSON 字符串并反序列化为实体。`steps` 若声明为 `Integer`，较大整数会被 Gson 写成科学计数法（例如 `1.88888888E8`），二次解析时抛出 `NumberFormatException`，并被 SDK 吞掉后返回 `9002 / string to list error`。实体因此以 `Number` 保存原始数值，再由 `getSteps()` 还原并限制到非负 `Integer` 范围；上传时 `setSteps(Integer)` 仍序列化为整数。
 
 Bmob SDK 的 Manifest 默认声明 `allowBackup=true`；应用通过 Manifest 合并规则保留自身的 `allowBackup=false` 和备份排除策略，不能为了接入 SDK 放开本地账号数据备份。
 

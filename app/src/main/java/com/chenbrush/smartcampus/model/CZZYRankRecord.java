@@ -22,7 +22,12 @@ public class CZZYRankRecord extends BmobObject {
     private String studentId;
     private String nickName;
     private String className;
-    private Integer steps;
+    /**
+     * Bmob 4.2.5 查询时先把数值解析成 Double，再重新序列化为 JSON。
+     * 较大整数会变成科学计数法，Gson 无法直接写入 Integer；使用 Number
+     * 可由 Gson 的 LazilyParsedNumber 接收并在取值时还原为整数。
+     */
+    private Number steps;
     private String date;
 
     @Nullable
@@ -54,7 +59,17 @@ public class CZZYRankRecord extends BmobObject {
 
     @Nullable
     public Integer getSteps() {
-        return steps;
+        if (steps == null) {
+            return null;
+        }
+        double rawSteps = steps.doubleValue();
+        if (rawSteps <= 0.0d) {
+            return 0;
+        }
+        if (rawSteps >= Integer.MAX_VALUE) {
+            return Integer.MAX_VALUE;
+        }
+        return (int) rawSteps;
     }
 
     public void setSteps(Integer steps) {

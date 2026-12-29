@@ -2,6 +2,8 @@ package com.chenbrush.smartcampus;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.TextUtils;
+import android.util.Log;
 import android.view.View;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -15,17 +17,27 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.chenbrush.smartcampus.adapter.SegmentedListAdapter;
+import com.chenbrush.smartcampus.model.CZZYRankRecord;
+import com.chenbrush.smartcampus.model.RankingSummary;
+import com.chenbrush.smartcampus.network.RankRepository;
 import com.chenbrush.smartcampus.pref.SessionPrefs;
 import com.chenbrush.smartcampus.pref.StepPrefs;
 import com.chenbrush.smartcampus.secondlevelactivity.RankActivity;
+import com.chenbrush.smartcampus.util.DateUtil;
 import com.chenbrush.smartcampus.util.StepCountParser;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
+import java.text.NumberFormat;
 import java.util.Arrays;
+import java.util.Locale;
+
+import cn.bmob.v3.exception.BmobException;
 
 public class SportActivity extends AppCompatActivity {
+
+    private static final String TAG = "SportActivity";
 
     private static final long ITEM_ID_EDIT_TARGET = 0L;
     private static final long ITEM_ID_EDIT_TODAY_STEPS = 1L;
@@ -33,14 +45,23 @@ public class SportActivity extends AppCompatActivity {
 
     private final SegmentedListAdapter adapter = new SegmentedListAdapter();
     private StepPrefs stepPrefs;
+    private SessionPrefs sessionPrefs;
+    private RankRepository rankRepository;
     private TextView tvStepNumber;
     private ProgressBar progressStep;
     private TextView tvGoalStepNumber;
+    private TextView tvRankNumber;
+    private TextView tvRemainOfAbove;
+    private TextView tvFirstStep;
+    private TextView tvSportRankStatus;
+    private View progressSportRank;
+    private View btnSportRankRetry;
+    private int rankingRequestId;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        SessionPrefs sessionPrefs = new SessionPrefs(this);
+        sessionPrefs = new SessionPrefs(this);
         if (!sessionPrefs.hasValidSession()) {
             sessionPrefs.clear();
             startActivity(LoginActivity.createLoginIntent(this));
@@ -56,6 +77,7 @@ public class SportActivity extends AppCompatActivity {
         });
 
         stepPrefs = new StepPrefs(this);
+        rankRepository = new RankRepository();
         findViewById(R.id.tool_bar).setOnClickListener(view -> finish());
         RecyclerView recyclerView = findViewById(R.id.rv_list);
         recyclerView.setAdapter(adapter);
@@ -68,6 +90,13 @@ public class SportActivity extends AppCompatActivity {
         progressStep = findViewById(R.id.progress_step);
         progressStep.setMax(stepPrefs.getGoalSteps());
         progressStep.setProgress(stepPrefs.getTodaySteps(), true);
+        tvRankNumber = findViewById(R.id.tv_rank_number);
+        tvRemainOfAbove = findViewById(R.id.tv_remain_of_above);
+        tvFirstStep = findViewById(R.id.tv_first_step);
+        tvSportRankStatus = findViewById(R.id.tv_sport_rank_status);
+        progressSportRank = findViewById(R.id.progress_sport_rank);
+        btnSportRankRetry = findViewById(R.id.btn_sport_rank_retry);
+        btnSportRankRetry.setOnClickListener(view -> syncTodayRanking());
 
         adapter.setOnItemClickListener((item, position) -> {
             if (item.getId() == ITEM_ID_VIEW_RANK) {
@@ -78,6 +107,21 @@ public class SportActivity extends AppCompatActivity {
                 showEditGoalStepsDialog();
             }
         });
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (sessionPrefs == null) {
+            return;
+        }
+        if (!sessionPrefs.hasValidSession()) {
+            sessionPrefs.clear();
+            startActivity(LoginActivity.createLoginIntent(this));
+            finish();
+            return;
+        }
+        syncTodayRanking();
     }
 
     private void showEditGoalStepsDialog() {
@@ -136,12 +180,117 @@ public class SportActivity extends AppCompatActivity {
                         tvStepNumber.setText(String.valueOf(steps));
                         progressStep.setProgress(stepPrefs.getTodaySteps(), true);
                         dialog.dismiss();
+                        syncTodayRanking();
                     } catch (IllegalArgumentException exception) {
                         tilTodayStep.setError(getString(R.string.today_step_invalid));
                     }
                 })
         );
         dialog.show();
+    }
+
+    private void syncTodayRanking() {
+        if (tvRankNumber == null
+                || tvRemainOfAbove == null
+                || tvFirstStep == null
+                || rankRepository == null) {
+            return;
+        }
+        int requestId = ++rankingRequestId;
+        showRankingLoading();
+
+        if (TextUtils.isEmpty(BuildConfig.BMOB_APPLICATION_ID)) {
+            showRankingError(requestId, R.string.rank_error_config, false);
+            return;
+        }
+
+        CZZYRankRecord record = new CZZYRankRecord();
+        record.setStudentId(sessionPrefs.getStudentId());
+        record.setNickName(sessionPrefs.getNickName());
+        record.setClassName(sessionPrefs.getClassName());
+        record.setSteps(stepPrefs.getTodaySteps());
+        record.setDate(DateUtil.today());
+
+        rankRepository.syncRanking(record, new RankRepository.SummaryCallback() {
+            @Override
+            public void onSuccess(@androidx.annotation.NonNull RankingSummary summary) {
+                postRankingResult(requestId, () -> showRankingSummary(summary));
+            }
+
+            @Override
+            public void onError(@androidx.annotation.NonNull BmobException error) {
+                Log.w(TAG, "sync ranking failed", error);
+                postRankingResult(
+                        requestId,
+                        () -> showRankingError(
+                                requestId,
+                                R.string.rank_status_sync_failed,
+                                true
+                        )
+                );
+            }
+        });
+    }
+
+    private void showRankingLoading() {
+        tvRankNumber.setText(R.string.rank_value_placeholder);
+        tvRemainOfAbove.setText(R.string.rank_value_placeholder);
+        tvFirstStep.setText(R.string.rank_value_placeholder);
+        progressSportRank.setVisibility(View.VISIBLE);
+        tvSportRankStatus.setText(R.string.rank_status_syncing);
+        tvSportRankStatus.setVisibility(View.VISIBLE);
+        btnSportRankRetry.setVisibility(View.GONE);
+    }
+
+    private void showRankingSummary(RankingSummary summary) {
+        NumberFormat numberFormat = NumberFormat.getIntegerInstance(Locale.getDefault());
+        tvRankNumber.setText(getString(R.string.main_rank_value, summary.getRank()));
+        tvRemainOfAbove.setText(summary.isFirstPlace()
+                ? getString(R.string.main_rank_first_place)
+                : getString(
+                        R.string.main_steps_value,
+                        numberFormat.format(summary.getStepsBehindPrevious())
+                ));
+        tvFirstStep.setText(getString(
+                R.string.main_steps_value,
+                numberFormat.format(summary.getFirstPlaceSteps())
+        ));
+        progressSportRank.setVisibility(View.GONE);
+        tvSportRankStatus.setVisibility(View.GONE);
+        btnSportRankRetry.setVisibility(View.GONE);
+    }
+
+    private void showRankingError(int requestId, int messageRes, boolean retryable) {
+        if (requestId != rankingRequestId || tvSportRankStatus == null) {
+            return;
+        }
+        tvRankNumber.setText(R.string.rank_value_placeholder);
+        tvRemainOfAbove.setText(R.string.rank_value_placeholder);
+        tvFirstStep.setText(R.string.rank_value_placeholder);
+        progressSportRank.setVisibility(View.GONE);
+        tvSportRankStatus.setText(messageRes);
+        tvSportRankStatus.setVisibility(View.VISIBLE);
+        btnSportRankRetry.setVisibility(retryable ? View.VISIBLE : View.GONE);
+    }
+
+    private void postRankingResult(int requestId, Runnable action) {
+        View root = findViewById(R.id.main);
+        if (root == null) {
+            return;
+        }
+        root.post(() -> {
+            if (!isFinishing()
+                    && !isDestroyed()
+                    && requestId == rankingRequestId) {
+                action.run();
+            }
+        });
+    }
+
+    @Override
+    protected void onDestroy() {
+        rankingRequestId++;
+        super.onDestroy();
     }
 
     private void addDefaultItem(){

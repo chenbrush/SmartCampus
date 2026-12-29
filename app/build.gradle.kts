@@ -60,6 +60,12 @@ android {
         // Bmob 4.2.5 自带通知辅助类，但当前启动壳尚未调用；暂不声明通知权限。
         disable += "NotificationPermission"
     }
+    testOptions {
+        unitTests {
+            // BmobObject 构造时会调用 android.util.Log；主机测试不需要其返回值。
+            isReturnDefaultValues = true
+        }
+    }
 }
 
 dependencies {
