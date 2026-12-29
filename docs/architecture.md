@@ -2,7 +2,7 @@
 
 ## 1. 当前基线
 
-初始化阶段提供可构建的单应用模块、Material 3 Expressive 主题、基础资源、包目录和最小启动壳。列表页已提供可复用的 Material 3 Expressive 分段列表样式与通用 Adapter，并展示“运动服务”“寝室监测”两个后续功能入口；“运动服务”下的“查看排行榜”已接入只读排行榜页，数据库、DAO 与登录会话写入逻辑仍未创建。
+应用已提供 Material 3 Expressive 主题、基础资源和统一分层。本地登录、注册与自动登录已完成：`db` 包维护 `users` 表，`dao.UserDao` 负责用户查询、注册与登录校验，`util.PasswordHasher` 使用随机盐和 PBKDF2，`pref.SessionPrefs` 保存 7 天有效会话。`LoginActivity` 是启动入口，有效会话自动进入 `MainActivity`；主界面、运动、宿舍和排行榜页面均检查会话。列表页已提供可复用的 Material 3 Expressive 分段列表样式与通用 Adapter，并展示“运动服务”“寝室监测”两个入口；“运动服务”下的“查看排行榜”已接入只读排行榜页。运动打卡和环境记录表仍待对应功能实现。
 
 ## 2. 分层与依赖
 
@@ -37,8 +37,8 @@ Activity 不写 SQL、不管理 Cursor、不直接调用云 SDK。DAO 不持有 
 
 计划边界：
 
-- 启动分流：登录页或首页。
-- 登录页 <-> 注册页。
+- 启动分流：`LoginActivity` 根据本地会话进入登录页或首页。
+- 登录页 -> 注册页；注册成功返回登录页并预填学号。
 - 首页 -> 运动打卡、排行榜、宿舍监测、个人中心。
 - 运动打卡 -> 历史记录；目标设置可用页面或对话框。
 - 个人中心 -> 资料修改、退出登录。
@@ -52,17 +52,17 @@ Activity 不写 SQL、不管理 Cursor、不直接调用云 SDK。DAO 不持有 
 - `dao`：唯一允许访问 SQLite 的层，负责条件查询、事务及同一日期打卡记录去重。
 - `model`：用户、打卡记录、环境记录；排行榜实体为 `CZZYRankRecord`，类名与 Bmob 表名保持一致。
 
-会话检查与受保护页面分流在后续功能任务中实现。退出登录必须清除会话并重设任务栈，不能依赖页面自行记忆登录状态。
+会话检查已接入受保护页面与主界面恢复前台流程。登录成功写入用户摘要、登录状态与过期时间；会话过期、缺失或退出登录时清除会话，并通过 `FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_CLEAR_TASK` 回到登录页，阻断返回键回到受保护页面。
 
 ## 5. 异步模型
 
-- SQLite 读写和任何未来网络请求都必须在工作线程执行。
-- 页面提交操作后不能在结果返回前假定成功；结果切回主线程后再更新 UI、进度或提示。
-- Activity 销毁后不得向失效 View 回写结果；后续实现需明确任务取消或生命周期保护方式。
+- SQLite 读写和任何未来网络请求都必须在工作线程执行；用户注册与登录通过单线程 `ExecutorService` 执行，结果切回主线程后再更新 UI、进度或提示。
+- 页面提交操作后不在结果返回前假定成功；结果切回主线程后再更新 UI、进度或提示。
+- Activity 销毁后回调会检查生命周期与 ViewBinding，不再向失效 View 回写结果。
 
 ## 6. 云平台接入决策
 
-班级排行榜云平台已由 LeanCloud 改为 Bmob。当前阶段只完成文档要求的模块级依赖同步：
+班级排行榜云平台已由 LeanCloud 改为 Bmob。排行榜使用以下模块级客户端依赖：
 
 - Bmob Android SDK 4.2.5
 - RxJava 3.1.9、RxAndroid 3.0.2
@@ -83,11 +83,12 @@ Bmob SDK 的 Manifest 默认声明 `allowBackup=true`；应用通过 Manifest �
 
 ## 7. 安全设计
 
-- 密码使用随机盐和标准密码派生函数，验证使用恒定时间比较；禁止明文、MD5 或单次 SHA。
+- 密码使用 16 字节随机盐和 `PBKDF2WithHmacSHA256`（210,000 次迭代）派生，验证使用 `MessageDigest.isEqual` 恒定时间比较；禁止明文、MD5 或单次 SHA。
 - 仅写入必要用户信息；日志不输出密码、哈希、盐或凭据。
 - 自动备份关闭，避免本地账号数据在无明确策略时进入系统备份。
 - 外部输入、Intent 参数和数据库查询结果均需校验；Cursor 和资源必须关闭。
 - 后续新增网络能力时只允许 HTTPS，密钥不进入版本控制。
+- SharedPreferences 会话只保存学号、昵称、班级、登录标记与过期时间，不保存密码、哈希或盐。
 
 ## 8. 界面基线
 
@@ -95,6 +96,7 @@ Bmob SDK 的 Manifest 默认声明 `allowBackup=true`；应用通过 Manifest �
 - 当前 Material Components `1.14.0` 未提供 CardView、TextInputLayout、Chip 的 `Widget.Material3Expressive.*` 对应样式，这些组件保留 Material 3 基线；`TextAppearance.Material3.*.Emphasized` 属于 Expressive 强调字形，可继续用于标题。后续升级 Material 版本时应复查并优先迁移到 Expressive 样式。
 - 基础色包括黛青、朱砂、米白、赭石、竹青；夜间模式使用独立语义色。
 - 组件和视觉由资源驱动，不在布局中散落颜色、尺寸和用户文案。
+- 登录与注册使用 Material 3 基线 `TextInputLayout`（当前 Material 1.14.0 未提供 Expressive 对应样式）、Expressive 强调标题与按钮样式，并通过可滚动容器适配软键盘和字体放大。
 - `ListFragment` 的 `RecyclerView` 使用 `SegmentedListAdapter` 和 `SegmentedListItemStyler`，按 Material 3 Expressive 分段列表基线呈现：项间距 `2dp`，首项 `16dp/4dp`、中间项 `4dp`、末项 `4dp/16dp`，单项为 `16dp` 全圆角。
 - 分段列表当前展示“运动服务”“寝室监测”两个入口，不填充运动或监测业务数据；后续接入真实业务数据时映射为 `SegmentedListAdapter.Item` 并调用 `submitItems()`，不得向生产页面填充演示数据。
 - 传统文化纹样只作低干扰装饰，不能牺牲对比度、触控尺寸或性能。

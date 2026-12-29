@@ -14,17 +14,21 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.rules.ActivityScenarioRule;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.viewpager2.widget.ViewPager2;
 
 import com.chenbrush.smartcampus.MainActivity;
 import com.chenbrush.smartcampus.R;
 import com.chenbrush.smartcampus.fragment.AccountFragment;
 import com.chenbrush.smartcampus.fragment.ListFragment;
+import com.chenbrush.smartcampus.pref.SessionPrefs;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.shape.CornerSize;
 
 import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.ExternalResource;
+import org.junit.rules.RuleChain;
 import org.junit.runner.RunWith;
 
 import java.util.Arrays;
@@ -34,9 +38,33 @@ import java.util.concurrent.atomic.AtomicReference;
 @RunWith(AndroidJUnit4.class)
 public class SegmentedListStyleTest {
 
-    @Rule
-    public final ActivityScenarioRule<MainActivity> activityRule =
+    private final ActivityScenarioRule<MainActivity> activityRule =
             new ActivityScenarioRule<>(MainActivity.class);
+
+    @Rule
+    public final RuleChain ruleChain = RuleChain
+            .outerRule(new ExternalResource() {
+                @Override
+                protected void before() {
+                    new SessionPrefs(
+                            InstrumentationRegistry.getInstrumentation().getTargetContext()
+                    ).saveSession(
+                            "20260001",
+                            "测试用户",
+                            "CZZYiot2026-2027-251",
+                            System.currentTimeMillis()
+                                    + SessionPrefs.SESSION_DURATION_MILLIS
+                    );
+                }
+
+                @Override
+                protected void after() {
+                    new SessionPrefs(
+                            InstrumentationRegistry.getInstrumentation().getTargetContext()
+                    ).clear();
+                }
+            })
+            .around(activityRule);
 
     @Test
     public void segmentedItemsUsePositionAwareShapesAndOptionalContent() {

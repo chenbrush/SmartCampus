@@ -14,6 +14,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.chenbrush.smartcampus.BuildConfig;
+import com.chenbrush.smartcampus.LoginActivity;
 import com.chenbrush.smartcampus.R;
 import com.chenbrush.smartcampus.adapter.RankListAdapter;
 import com.chenbrush.smartcampus.databinding.ActivityRankBinding;
@@ -48,11 +49,17 @@ public class RankActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        sessionPrefs = new SessionPrefs(this);
+        if (!sessionPrefs.hasValidSession()) {
+            sessionPrefs.clear();
+            startActivity(LoginActivity.createLoginIntent(this));
+            finish();
+            return;
+        }
         EdgeToEdge.enable(this);
         binding = ActivityRankBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        sessionPrefs = new SessionPrefs(this);
         selectedDate = DateUtil.today();
 
         applySystemBarInsets();

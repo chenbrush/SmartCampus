@@ -1,31 +1,38 @@
 package com.chenbrush.smartcampus;
 
 import android.os.Bundle;
-import android.view.MenuItem;
 
 import androidx.activity.EdgeToEdge;
-import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
-import androidx.fragment.app.Fragment;
 import androidx.viewpager2.widget.ViewPager2;
 
 import com.chenbrush.smartcampus.adapter.ViewPagerAdapter;
-import com.chenbrush.smartcampus.databinding.ActivityMainBinding;
+import com.chenbrush.smartcampus.pref.SessionPrefs;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.color.DynamicColors;
-import com.google.android.material.navigation.NavigationBarView;
 
 import org.jspecify.annotations.Nullable;
 
+/**
+ * 登录后的主界面，进入及恢复前台时均检查会话有效性。
+ */
 public class MainActivity extends AppCompatActivity {
+
+    private SessionPrefs sessionPrefs;
+    private boolean redirectingToLogin;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        sessionPrefs = new SessionPrefs(this);
+        if (!sessionPrefs.hasValidSession()) {
+            redirectToLogin();
+            return;
+        }
+
         EdgeToEdge.enable(this);
         getWindow().setNavigationBarContrastEnforced(false);
         DynamicColors.applyToActivitiesIfAvailable(getApplication());
@@ -40,18 +47,12 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onPageSelected(int position) {
                 super.onPageSelected(position);
-                switch (position){
-                    case 2:
-                        navigationView.setSelectedItemId(R.id.nav_account);
-                        break;
-
-                    case 1:
-                        navigationView.setSelectedItemId(R.id.nav_item);
-                        break;
-
-                    default:
-                        navigationView.setSelectedItemId(R.id.nav_home);
-                        break;
+                if (position == 2) {
+                    navigationView.setSelectedItemId(R.id.nav_account);
+                } else if (position == 1) {
+                    navigationView.setSelectedItemId(R.id.nav_item);
+                } else {
+                    navigationView.setSelectedItemId(R.id.nav_home);
                 }
             }
         });
@@ -63,7 +64,7 @@ public class MainActivity extends AppCompatActivity {
             } else if (menuItem.getItemId() == R.id.nav_item) {
                 viewPager2.setCurrentItem(1, true);
                 return true;
-            }else if (menuItem.getItemId() == R.id.nav_account) {
+            } else if (menuItem.getItemId() == R.id.nav_account) {
                 viewPager2.setCurrentItem(2, true);
                 return true;
             }
@@ -71,11 +72,30 @@ public class MainActivity extends AppCompatActivity {
             return false;
         });
 
-        ViewCompat.setOnApplyWindowInsetsListener(navigationView, (v, insets) -> {
+        ViewCompat.setOnApplyWindowInsetsListener(navigationView, (view, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(0, 0, 0, systemBars.bottom);
+            view.setPadding(0, 0, 0, systemBars.bottom);
             return insets;
         });
+    }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (sessionPrefs != null && !sessionPrefs.hasValidSession()) {
+            redirectToLogin();
+        }
+    }
+
+    private void redirectToLogin() {
+        if (redirectingToLogin) {
+            return;
+        }
+        redirectingToLogin = true;
+        if (sessionPrefs != null) {
+            sessionPrefs.clear();
+        }
+        startActivity(LoginActivity.createLoginIntent(this));
+        finish();
     }
 }

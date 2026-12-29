@@ -1,6 +1,7 @@
 package com.chenbrush.smartcampus.fragment;
 
 import android.os.Bundle;
+import android.text.TextUtils;
 
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -11,9 +12,12 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 
+import com.chenbrush.smartcampus.LoginActivity;
 import com.chenbrush.smartcampus.R;
 import com.chenbrush.smartcampus.adapter.SegmentedListAdapter;
 import com.chenbrush.smartcampus.databinding.FragmentAccountBinding;
+import com.chenbrush.smartcampus.pref.SessionPrefs;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
@@ -44,6 +48,7 @@ public class AccountFragment extends Fragment {
 
     @Nullable
     private FragmentAccountBinding binding;
+    private SessionPrefs sessionPrefs;
 
     public AccountFragment() {
         // Required empty public constructor
@@ -87,6 +92,7 @@ public class AccountFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+        sessionPrefs = new SessionPrefs(requireContext());
         if (binding != null) {
             binding.rvList.setAdapter(listAdapter);
 
@@ -98,8 +104,49 @@ public class AccountFragment extends Fragment {
             });
         }
         addDefaultEntriesIfNeeded();
+        listAdapter.setOnItemClickListener((item, position) -> {
+            if (item.getId() == ITEM_ID_LOGOUT) {
+                showLogoutConfirmation();
+            }
+        });
+        refreshAccountSummary();
+    }
 
-        
+    @Override
+    public void onResume() {
+        super.onResume();
+        refreshAccountSummary();
+    }
+
+    private void refreshAccountSummary() {
+        if (binding == null || sessionPrefs == null) {
+            return;
+        }
+        String nickName = sessionPrefs.getNickName();
+        if (TextUtils.isEmpty(nickName)) {
+            nickName = getString(R.string.account_unknown_user);
+        }
+        binding.accountStudentName.setText(nickName);
+        binding.accountStudentId.setText(getString(
+                R.string.account_identity_summary,
+                sessionPrefs.getStudentId(),
+                sessionPrefs.getClassName()
+        ));
+    }
+
+    private void showLogoutConfirmation() {
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.account_logout_confirm_title)
+                .setMessage(R.string.account_logout_confirm_message)
+                .setNegativeButton(R.string.action_cancel, null)
+                .setPositiveButton(R.string.account_logout, (dialog, which) -> logout())
+                .show();
+    }
+
+    private void logout() {
+        sessionPrefs.clear();
+        startActivity(LoginActivity.createLoginIntent(requireContext()));
+        requireActivity().finish();
     }
 
     private void addDefaultEntriesIfNeeded() {

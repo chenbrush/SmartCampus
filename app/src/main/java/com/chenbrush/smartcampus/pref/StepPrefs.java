@@ -3,6 +3,8 @@ package com.chenbrush.smartcampus.pref;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import com.chenbrush.smartcampus.model.CZZYRankRecord;
+
 /**
  * 今日步数的 SharedPreferences 封装。
  */

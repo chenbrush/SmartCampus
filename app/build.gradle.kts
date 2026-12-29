@@ -65,8 +65,11 @@ android {
 dependencies {
     implementation(libs.activity)
     implementation(libs.activity.ktx)
+    implementation(libs.annotation)
     implementation(libs.appcompat)
     implementation(libs.constraintlayout)
+    implementation(libs.lifecycle.livedata.ktx)
+    implementation(libs.lifecycle.viewmodel.ktx)
     implementation(libs.swiperefreshlayout)
     implementation(libs.material)
     implementation(libs.recyclerview)

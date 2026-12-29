@@ -1,14 +1,16 @@
 # 智慧校园（SmartCampus）
 
-面向在校学生的 Android 原生校园运动健康与服务应用。项目依据《智慧校园项目规划方案_登录功能版.docx》和《项目一上报排行Android 工程配置.pdf》建设，当前已完成工程初始化和 Bmob 客户端依赖同步，不包含任何业务功能实现。
+面向在校学生的 Android 原生校园运动健康与服务应用。项目依据《智慧校园项目规划方案_登录功能版.docx》和《项目一上报排行Android 工程配置.pdf》建设，当前已完成本地登录、注册、会话保持与自动登录，并接入 Bmob 排行榜只读查询。
 
 ## 当前状态
 
 - Java + XML Views 原生 Android 工程，包名 `com.chenbrush.smartcampus`。
 - Material 3 Expressive 主题、传统文化基础色板和资源目录已建立。
 - 已建立 `activity / adapter / db / dao / pref / model / network / util` 分层目录。
-- 保留最小启动壳 `MainActivity`，列表页提供 Material 3 Expressive 分段列表样式与通用 Adapter，当前展示“运动服务”“寝室监测”两个入口，尚未接入对应业务页面。
-- 登录注册、首页、运动打卡、环境监测等功能尚未开发。
+- 本地账号已落地：`users` 表保存学号、昵称、班级、随机盐和密码派生值；登录与注册均在后台线程访问 SQLite，密码使用 `PBKDF2WithHmacSHA256`，不以明文保存或记录。
+- 启动入口为 `LoginActivity`，有效会话会自动进入 `MainActivity`；会话有效期为 7 天，过期、退出或会话信息不完整时会清除本地会话并回到登录页。
+- 登录页可显式进入注册页，注册成功后返回并预填学号；账户页展示当前用户摘要并提供退出登录。
+- 列表页提供 Material 3 Expressive 分段列表样式与通用 Adapter，展示“运动服务”“寝室监测”两个入口。
 - 排行榜已实现只读查询：按“班级 + 日期”查询 Bmob 表 `CZZYRankRecord`，按步数降序展示前 20 名并高亮本人；步数上报（先查后更新或新增）尚未实现。
 - 排行榜云平台为 Bmob；客户端依赖已同步，`SmartCampus` 会在本地配置了 Application ID 时初始化，ID 仅从 `local.properties`（`bmob.applicationId`）、Gradle 属性或环境变量读取，不进入版本控制。
 

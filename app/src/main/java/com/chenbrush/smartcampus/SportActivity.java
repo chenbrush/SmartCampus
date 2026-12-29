@@ -15,6 +15,7 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.chenbrush.smartcampus.adapter.SegmentedListAdapter;
+import com.chenbrush.smartcampus.pref.SessionPrefs;
 import com.chenbrush.smartcampus.pref.StepPrefs;
 import com.chenbrush.smartcampus.secondlevelactivity.RankActivity;
 import com.chenbrush.smartcampus.util.StepCountParser;
@@ -39,6 +40,13 @@ public class SportActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        SessionPrefs sessionPrefs = new SessionPrefs(this);
+        if (!sessionPrefs.hasValidSession()) {
+            sessionPrefs.clear();
+            startActivity(LoginActivity.createLoginIntent(this));
+            finish();
+            return;
+        }
         WindowCompat.enableEdgeToEdge(getWindow());
         setContentView(R.layout.activity_sport);
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
