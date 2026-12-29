@@ -25,4 +25,20 @@
     <string name="account_logout">退出账户</string>
     <string name="sport_first_step">榜一步数</string>
     <string name="sport_start">开始运动</string>
+    <string name="rank_title">查看排行榜</string>
+    <string name="rank_class_label">班级</string>
+    <string name="rank_class_fixed_value" translatable="false">CZZYiot2026-2027-251</string>
+    <string name="rank_student_id_label">本人学号（选填）</string>
+    <string name="rank_date_default">统计日期：%1$s</string>
+    <string name="rank_date_picker_title">选择统计日期</string>
+    <string name="rank_query">查询</string>
+    <string name="rank_empty">暂无排行数据</string>
+    <string name="rank_error_network">排行榜加载失败，请检查网络后重试</string>
+    <string name="rank_error_network_detail">排行榜加载失败（错误码 %1$d）：%2$s</string>
+    <string name="rank_unknown_error">未知错误</string>
+    <string name="rank_error_config">尚未配置 Bmob 应用 ID，请先在 local.properties 中配置 bmob.applicationId</string>
+    <string name="rank_retry">重试</string>
+    <string name="rank_self_badge">我</string>
+    <string name="rank_steps_unit">步</string>
+    <string name="rank_unknown_nickname">未知昵称</string>
 </resources>

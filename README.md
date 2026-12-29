@@ -8,8 +8,9 @@
 - Material 3 主题、传统文化基础色板和资源目录已建立。
 - 已建立 `activity / adapter / db / dao / pref / model / network / util` 分层目录。
 - 保留最小启动壳 `MainActivity`，列表页提供 Material 3 分段列表样式与通用 Adapter，当前展示“运动服务”“寝室监测”两个入口，尚未接入对应业务页面。
-- 登录注册、首页、运动打卡、环境监测、排行榜等功能均尚未开发。
-- 排行榜云平台已确定为 Bmob；客户端依赖已同步，但初始化、权限、数据实体、上报和查询尚未实现，也未写入 Application ID 或密钥。
+- 登录注册、首页、运动打卡、环境监测等功能尚未开发。
+- 排行榜已实现只读查询：按“班级 + 日期”查询 Bmob 表 `CZZYRankRecord`，按步数降序展示前 20 名并高亮本人；步数上报（先查后更新或新增）尚未实现。
+- 排行榜云平台为 Bmob；客户端依赖已同步，`SmartCampus` 会在本地配置了 Application ID 时初始化，ID 仅从 `local.properties`（`bmob.applicationId`）、Gradle 属性或环境变量读取，不进入版本控制。
 
 ## 技术基线
 

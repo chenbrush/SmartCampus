@@ -11,4 +11,16 @@
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">@dimen/segmented_list_outer_corner</item>
     </style>
+
+    <style name="Widget.SmartCampus.RankItem" parent="Widget.Material3.CardView.Filled">
+        <item name="cardBackgroundColor">?attr/colorSurfaceContainerLow</item>
+        <item name="cardElevation">0dp</item>
+        <item name="strokeWidth">0dp</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.SmartCampus.RankItem</item>
+    </style>
+
+    <style name="ShapeAppearance.SmartCampus.RankItem" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/rank_card_corner_radius</item>
+    </style>
 </resources>

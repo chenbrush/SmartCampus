@@ -1,5 +1,6 @@
 package com.chenbrush.smartcampus;
 
+import android.content.Intent;
 import android.os.Bundle;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -10,10 +11,15 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.chenbrush.smartcampus.adapter.SegmentedListAdapter;
+import com.chenbrush.smartcampus.secondlevelactivity.RankActivity;
 
 import java.util.Arrays;
 
 public class SportActivity extends AppCompatActivity {
+
+    private static final long ITEM_ID_EDIT_TARGET = 0L;
+    private static final long ITEM_ID_EDIT_TODAY_STEPS = 1L;
+    private static final long ITEM_ID_VIEW_RANK = 2L;
 
     private SegmentedListAdapter adapter = new SegmentedListAdapter();
 
@@ -32,6 +38,11 @@ public class SportActivity extends AppCompatActivity {
         RecyclerView recyclerView = findViewById(R.id.rv_list);
         recyclerView.setAdapter(adapter);
         addDefaultItem();
+        adapter.setOnItemClickListener((item, position) -> {
+            if (item.getId() == ITEM_ID_VIEW_RANK) {
+                startActivity(new Intent(this, RankActivity.class));
+            }
+        });
 
     }
 
@@ -40,21 +51,21 @@ public class SportActivity extends AppCompatActivity {
 
         adapter.submitItems(Arrays.asList(
             new SegmentedListAdapter.Item(
-                0,
+                ITEM_ID_EDIT_TARGET,
                 "编辑目标步数",
                 null,
                 R.drawable.edit_24px,
                 0
             ),
             new SegmentedListAdapter.Item(
-                1,
+                ITEM_ID_EDIT_TODAY_STEPS,
                 "编辑今日步数",
                 null,
                 R.drawable.contract_edit_24px,
                 0
             ),
             new SegmentedListAdapter.Item(
-                2,
+                ITEM_ID_VIEW_RANK,
                 "查看排行榜",
                 null,
                 R.drawable.format_list_numbered_24px,

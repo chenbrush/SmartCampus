@@ -2,7 +2,7 @@
 
 ## 1. 当前基线
 
-初始化阶段提供可构建的单应用模块、Material 3 主题、基础资源、包目录和最小启动壳。列表页已提供可复用的 Material 3 Expressive 分段列表样式与通用 Adapter，并展示“运动服务”“寝室监测”两个后续功能入口；入口尚未绑定业务页面，数据库、DAO、SharedPreferences 管理器、业务实体和网络实现均未创建。
+初始化阶段提供可构建的单应用模块、Material 3 主题、基础资源、包目录和最小启动壳。列表页已提供可复用的 Material 3 Expressive 分段列表样式与通用 Adapter，并展示“运动服务”“寝室监测”两个后续功能入口；“运动服务”下的“查看排行榜”已接入只读排行榜页，数据库、DAO 与登录会话写入逻辑仍未创建。
 
 ## 2. 分层与依赖
 
@@ -14,7 +14,7 @@ app/src/main/java/com/chenbrush/smartcampus/
 ├── dao/        查询、写入、事务、日期去重
 ├── pref/       SharedPreferences 读写与键名
 ├── model/      不依赖 Android 视图的业务数据对象
-├── network/    Bmob 接入封装预留；当前仅同步依赖
+├── network/    Bmob 接入封装；已实现排行榜只读查询
 └── util/       无页面状态的校验、日期、权限、哈希工具
 ```
 
@@ -26,7 +26,7 @@ adapter  -> model / util
 dao      -> db / model / util
 pref     -> model
 db       -> model
-network  -> model（Bmob 接入实现时启用）
+network  -> model（已实现排行榜只读查询）
 ```
 
 Activity 不写 SQL、不管理 Cursor、不直接调用云 SDK。DAO 不持有 Activity 或 View。工具类不保存页面状态。
@@ -50,7 +50,7 @@ Activity 不写 SQL、不管理 Cursor、不直接调用云 SDK。DAO 不持有 
 - `pref`：登录会话及过期时间、用户摘要、每日目标、权限状态、环境阈值和设备开关。
 - `db`：仅负责数据库定义和版本迁移。
 - `dao`：唯一允许访问 SQLite 的层，负责条件查询、事务及同一日期打卡记录去重。
-- `model`：用户、打卡记录、环境记录；排行榜模型待实现排行榜功能时再增加。
+- `model`：用户、打卡记录、环境记录；排行榜实体为 `CZZYRankRecord`，类名与 Bmob 表名保持一致。
 
 会话检查与受保护页面分流在后续功能任务中实现。退出登录必须清除会话并重设任务栈，不能依赖页面自行记忆登录状态。
 
@@ -73,7 +73,7 @@ Activity 不写 SQL、不管理 Cursor、不直接调用云 SDK。DAO 不持有 
 
 Okio 的直接依赖声明为文档指定的 `2.2.2`；由于 OkHttp `4.8.1` 的传递依赖要求 `2.7.0`，Gradle 的版本冲突解析实际选择 `2.7.0`。当前不对其强制降级，避免引入与 OkHttp 的运行时兼容风险。
 
-当前没有添加 `BmobApp`、Bmob Manifest 权限或 ContentProvider、排行榜实体、网络封装、上报/查询逻辑或界面。Application ID 留待后续功能任务从本地未提交配置注入，不进入源码和资源。
+已添加 `SmartCampus` 中的 `Bmob.initialize` 入口（仅在本地配置了 Application ID 时执行）、排行榜实体 `CZZYRankRecord`、网络封装 `RankRepository`（只读查询）和 `RankActivity` 界面，并在 Manifest 注册 Bmob 官方 `BmobContentProvider`。步数上报逻辑尚未实现；未添加 `BmobApp` 或冗余 Bmob 权限。Application ID 从 `local.properties` 的 `bmob.applicationId`、Gradle 属性或环境变量注入，不进入源码和资源。
 
 Bmob `4.2.5` 自带通知辅助类，在目标版本为 Android 37 时会触发 `NotificationPermission` Lint 检查。由于当前没有通知功能或相关调用，`app/build.gradle.kts` 暂不放开通知权限，仅关闭该项 Lint；实现通知能力时必须重新评估并移除该豁免。
 

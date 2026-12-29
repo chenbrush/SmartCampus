@@ -21,4 +21,16 @@
     <dimen name="account_id_text_size">20sp</dimen>
     <dimen name="account_section_margin_horizontal">16dp</dimen>
     <dimen name="account_section_margin_top">16dp</dimen>
+    <dimen name="rank_page_padding_horizontal">16dp</dimen>
+    <dimen name="rank_card_corner_radius">10dp</dimen>
+    <dimen name="rank_card_elevation">10dp</dimen>
+    <dimen name="rank_card_padding">16dp</dimen>
+    <dimen name="rank_form_gap">12dp</dimen>
+    <dimen name="rank_list_margin_top">16dp</dimen>
+    <dimen name="rank_item_min_height">64dp</dimen>
+    <dimen name="rank_item_gap">8dp</dimen>
+    <dimen name="rank_item_padding_horizontal">16dp</dimen>
+    <dimen name="rank_item_padding_vertical">12dp</dimen>
+    <dimen name="rank_position_width">32dp</dimen>
+    <dimen name="rank_self_stroke_width">2dp</dimen>
 </resources>

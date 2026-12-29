@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    tools:context=".DormitorySensorActivity">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/tool_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:layout_constraintTop_toTopOf="parent"
+        app:title="@string/list_dorm_monitoring"
+        app:titleTextAppearance="@style/TextAppearance.Material3.TitleLarge.Emphasized"/>
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rv_list"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginTop="10sp"
+        android:clipToPadding="false"
+        android:paddingStart="@dimen/segmented_list_page_padding_horizontal"
+        android:paddingTop="@dimen/segmented_list_page_padding_top"
+        android:paddingEnd="@dimen/segmented_list_page_padding_horizontal"
+        android:paddingBottom="@dimen/segmented_list_page_padding_bottom"
+        android:scrollbars="vertical"
+        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/tool_bar"
+        tools:itemCount="5"
+        tools:listitem="@layout/item_segmented_list" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>
