@@ -87,15 +87,19 @@ public class AccountFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        binding.rvList.setAdapter(listAdapter);
+        if (binding != null) {
+            binding.rvList.setAdapter(listAdapter);
+
+            ViewCompat.setOnApplyWindowInsetsListener(binding.main, (v, insets) -> {
+                Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+                // 底部系统栏由外层 BottomNavigationView 预留，页面本身不再重复留白。
+                v.setPadding(systemBars.left, systemBars.top, systemBars.right, 0);
+                return insets;
+            });
+        }
         addDefaultEntriesIfNeeded();
 
-        ViewCompat.setOnApplyWindowInsetsListener(binding.main, (v, insets) -> {
-            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            // 底部系统栏由外层 BottomNavigationView 预留，页面本身不再重复留白。
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, 0);
-            return insets;
-        });
+        
     }
 
     private void addDefaultEntriesIfNeeded() {
