@@ -23,4 +23,6 @@
     <string name="account_change_name">账户名字更改</string>
     <string name="account_change_student_id">账户学号更改</string>
     <string name="account_logout">退出账户</string>
+    <string name="sport_first_step">榜一步数</string>
+    <string name="sport_start">开始运动</string>
 </resources>

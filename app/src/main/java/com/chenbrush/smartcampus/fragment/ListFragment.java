@@ -1,5 +1,6 @@
 package com.chenbrush.smartcampus.fragment;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -12,6 +13,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 
+import com.chenbrush.smartcampus.SportActivity;
 import com.chenbrush.smartcampus.adapter.SegmentedListAdapter;
 import com.chenbrush.smartcampus.databinding.FragmentListBinding;
 
@@ -43,15 +45,22 @@ public class ListFragment extends Fragment {
             @Nullable Bundle savedInstanceState
     ) {
         super.onViewCreated(view, savedInstanceState);
-        binding.rvList.setAdapter(listAdapter);
+        if (binding != null) {
+            binding.rvList.setAdapter(listAdapter);
+            ViewCompat.setOnApplyWindowInsetsListener(binding.main, (v, insets) -> {
+                Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+                v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
+                return insets;
+            });
+        }
         listAdapter.setOnItemCountChangedListener(this::updateEmptyState);
         updateEmptyState(listAdapter.getItemCount());
         addDefaultEntriesIfNeeded();
 
-        ViewCompat.setOnApplyWindowInsetsListener(binding.main, (v, insets) -> {
-            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
-            return insets;
+        listAdapter.setOnItemClickListener((item, position) -> {
+            if (position == 0) {
+                startActivity(new Intent(requireContext(), SportActivity.class));
+            }
         });
     }
 
