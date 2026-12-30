@@ -1,5 +1,6 @@
 package com.chenbrush.smartcampus;
 
+import android.Manifest;
 import android.content.Intent;
 import android.os.Bundle;
 import android.text.TextUtils;
@@ -9,6 +10,8 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
@@ -26,7 +29,9 @@ import com.chenbrush.smartcampus.pref.StepPrefs;
 import com.chenbrush.smartcampus.secondlevelactivity.RankActivity;
 import com.chenbrush.smartcampus.util.DateUtil;
 import com.chenbrush.smartcampus.util.StepCountParser;
+import com.chenbrush.smartcampus.util.StepRepository;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
@@ -58,10 +63,20 @@ public class SportActivity extends AppCompatActivity {
     private View progressSportRank;
     private View btnSportRankRetry;
     private int rankingRequestId;
+    private StepRepository stepRepository;
+    private ActivityResultLauncher<String> recognitionPermissionLauncher;
+    private boolean activityResumed;
+    private boolean trackingStarted;
+    private boolean permissionRequestInFlight;
+    private boolean sensorUnavailableNotified;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        recognitionPermissionLauncher = registerForActivityResult(
+                new ActivityResultContracts.RequestPermission(),
+                this::handleRecognitionPermissionResult
+        );
         sessionPrefs = new SessionPrefs(this);
         if (!sessionPrefs.hasValidSession()) {
             sessionPrefs.clear();
@@ -78,6 +93,7 @@ public class SportActivity extends AppCompatActivity {
         });
 
         stepPrefs = new StepPrefs(this);
+        stepRepository = StepRepository.getInstance(this);
         rankRepository = new RankRepository();
         findViewById(R.id.tool_bar).setOnClickListener(view -> finish());
         findViewById(R.id.material_btn_start_sport).setOnClickListener(view -> showDevelopBuilding());
@@ -89,11 +105,8 @@ public class SportActivity extends AppCompatActivity {
 
         tvStepNumber = findViewById(R.id.tv_step_number);
         tvGoalStepNumber = findViewById(R.id.tv_goal_step_number);
-        tvStepNumber.setText(String.valueOf(stepPrefs.getTodaySteps()));
         tvGoalStepNumber.setText(String.valueOf(stepPrefs.getGoalSteps()));
         progressStep = findViewById(R.id.progress_step);
-        progressStep.setMax(stepPrefs.getGoalSteps());
-        progressStep.setProgress(stepPrefs.getTodaySteps(), true);
         tvRankNumber = findViewById(R.id.tv_rank_number);
         tvRemainOfAbove = findViewById(R.id.tv_remain_of_above);
         tvFirstStep = findViewById(R.id.tv_first_step);
@@ -111,11 +124,16 @@ public class SportActivity extends AppCompatActivity {
                 showEditGoalStepsDialog();
             }
         });
+
+        Integer currentSteps = stepRepository.getSteps().getValue();
+        renderTodaySteps(currentSteps == null ? stepPrefs.getTodaySteps() : currentSteps);
+        stepRepository.getSteps().observe(this, this::renderTodaySteps);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        activityResumed = true;
         if (sessionPrefs == null) {
             return;
         }
@@ -125,7 +143,106 @@ public class SportActivity extends AppCompatActivity {
             finish();
             return;
         }
+        ensureStepTracking();
         syncTodayRanking();
+    }
+
+    @Override
+    protected void onPause() {
+        activityResumed = false;
+        stopStepTracking();
+        super.onPause();
+    }
+
+    private void ensureStepTracking() {
+        if (stepRepository == null || trackingStarted || permissionRequestInFlight) {
+            return;
+        }
+        if (!stepRepository.isSupported()) {
+            if (!sensorUnavailableNotified) {
+                sensorUnavailableNotified = true;
+                showSportMessage(R.string.sport_step_sensor_unavailable, 0, null);
+            }
+            return;
+        }
+        if (stepRepository.hasPermission()) {
+            startStepTracking();
+            return;
+        }
+        if (!stepPrefs.hasRequestedRecognitionPermission()) {
+            requestRecognitionPermission();
+        } else {
+            showPermissionManualMessage();
+        }
+    }
+
+    private void requestRecognitionPermission() {
+        if (!activityResumed || permissionRequestInFlight) {
+            return;
+        }
+        stepPrefs.markRecognitionPermissionRequested();
+        permissionRequestInFlight = true;
+        recognitionPermissionLauncher.launch(Manifest.permission.ACTIVITY_RECOGNITION);
+    }
+
+    private void handleRecognitionPermissionResult(boolean granted) {
+        permissionRequestInFlight = false;
+        if (!activityResumed) {
+            return;
+        }
+        if (granted) {
+            ensureStepTracking();
+        } else {
+            showPermissionManualMessage();
+        }
+    }
+
+    private void startStepTracking() {
+        if (!activityResumed
+                || trackingStarted
+                || stepRepository == null
+                || !stepRepository.isSupported()
+                || !stepRepository.hasPermission()) {
+            return;
+        }
+        stepRepository.startTracking();
+        trackingStarted = true;
+    }
+
+    private void stopStepTracking() {
+        if (trackingStarted && stepRepository != null) {
+            stepRepository.stopTracking();
+            trackingStarted = false;
+        }
+    }
+
+    private void showPermissionManualMessage() {
+        showSportMessage(
+                R.string.sport_step_permission_manual,
+                R.string.sport_step_permission_grant,
+                this::requestRecognitionPermission
+        );
+    }
+
+    private void showSportMessage(int messageRes, int actionRes, Runnable action) {
+        View root = findViewById(R.id.main);
+        if (root == null || !activityResumed) {
+            return;
+        }
+        Snackbar snackbar = Snackbar.make(root, messageRes, Snackbar.LENGTH_LONG);
+        if (actionRes != 0 && action != null) {
+            snackbar.setAction(actionRes, view -> action.run());
+        }
+        snackbar.show();
+    }
+
+    private void renderTodaySteps(int steps) {
+        if (tvStepNumber == null || progressStep == null || stepPrefs == null) {
+            return;
+        }
+        tvStepNumber.setText(String.valueOf(steps));
+        progressStep.setMax(Math.max(1, stepPrefs.getGoalSteps()));
+        progressStep.setProgress(steps, true);
     }
 
     private void showDevelopBuilding(){
@@ -154,7 +271,10 @@ public class SportActivity extends AppCompatActivity {
                     );
                     stepPrefs.saveGoalSteps(steps);
                     tvGoalStepNumber.setText(String.valueOf(steps));
-                    progressStep.setMax(stepPrefs.getGoalSteps());
+                    Integer currentSteps = stepRepository.getSteps().getValue();
+                    renderTodaySteps(currentSteps == null
+                            ? stepPrefs.getTodaySteps()
+                            : currentSteps);
                     dialog.dismiss();
                 } catch (IllegalArgumentException exception) {
                     tilTodayStep.setError(getString(R.string.today_step_invalid));
@@ -184,9 +304,7 @@ public class SportActivity extends AppCompatActivity {
                         int steps = StepCountParser.parse(
                                 input == null ? "0" : input.toString()
                         );
-                        stepPrefs.saveTodaySteps(steps);
-                        tvStepNumber.setText(String.valueOf(steps));
-                        progressStep.setProgress(stepPrefs.getTodaySteps(), true);
+                        stepRepository.applyManualSteps(steps);
                         dialog.dismiss();
                         syncTodayRanking();
                     } catch (IllegalArgumentException exception) {

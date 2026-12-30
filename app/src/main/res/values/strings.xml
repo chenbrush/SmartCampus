@@ -41,6 +41,9 @@
     <string name="account_logout_confirm_message">退出后将清除本机登录状态，下次需要重新输入学号和密码。</string>
     <string name="sport_first_step">榜一步数</string>
     <string name="sport_start">开始运动</string>
+    <string name="sport_step_permission_manual">未授予“身体活动”权限，当前可手动录入今日步数。</string>
+    <string name="sport_step_permission_grant">授权自动计步</string>
+    <string name="sport_step_sensor_unavailable">此设备未提供计步传感器，可手动录入今日步数。</string>
     <string name="rank_title">查看排行榜</string>
     <string name="rank_class_label">班级</string>
     <string name="rank_class_fixed_value" translatable="false">CZZYiot2026-2027-251</string>

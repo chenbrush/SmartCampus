@@ -26,6 +26,7 @@ import com.chenbrush.smartcampus.pref.SessionPrefs;
 import com.chenbrush.smartcampus.pref.StepPrefs;
 import com.chenbrush.smartcampus.util.DateUtil;
 import com.chenbrush.smartcampus.util.DormitorySensorFormatter;
+import com.chenbrush.smartcampus.util.StepRepository;
 
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
@@ -58,6 +59,7 @@ public class MainFragment extends Fragment {
     private SessionPrefs sessionPrefs;
     private RankRepository rankRepository;
     private DormitoryCloudRepository dormitoryCloudRepository;
+    private StepRepository stepRepository;
     private int rankingRequestId;
     private DormitorySensorSnapshot latestDormitorySnapshot =
             DormitorySensorSnapshot.loading();
@@ -99,6 +101,7 @@ public class MainFragment extends Fragment {
         stepPrefs = new StepPrefs(requireContext());
         sessionPrefs = new SessionPrefs(requireContext());
         rankRepository = new RankRepository();
+        stepRepository = StepRepository.getInstance(requireContext());
         dormitoryCloudRepository = DormitoryCloudRepository.getInstance(
                 requireContext().getApplicationContext()
         );
@@ -124,6 +127,10 @@ public class MainFragment extends Fragment {
 
         binding.btnHomeRankRetry.setOnClickListener(button -> syncTodayRanking());
         bindDormitoryData();
+        stepRepository.getSteps().observe(
+                getViewLifecycleOwner(),
+                this::renderTodaySteps
+        );
     }
 
     private void bindDormitoryData() {
@@ -351,18 +358,36 @@ public class MainFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
+        if (stepRepository != null) {
+            stepRepository.startTracking();
+        }
         refreshTodaySteps();
         syncTodayRanking();
+    }
+
+    @Override
+    public void onPause() {
+        if (stepRepository != null) {
+            stepRepository.stopTracking();
+        }
+        super.onPause();
     }
 
     private void refreshTodaySteps() {
         if (binding == null) {
             return;
         }
-        binding.tvStepNumber.setText(String.valueOf(stepPrefs.getTodaySteps()));
-        binding.progressStep.setMax(stepPrefs.getGoalSteps());
-        binding.progressStep.setProgress(stepPrefs.getTodaySteps(), true);
+        renderTodaySteps(stepPrefs.getTodaySteps());
         binding.tvBackAccount.setText(sessionPrefs.getNickName());
+    }
+
+    private void renderTodaySteps(int steps) {
+        if (binding == null) {
+            return;
+        }
+        binding.tvStepNumber.setText(String.valueOf(steps));
+        binding.progressStep.setMax(Math.max(1, stepPrefs.getGoalSteps()));
+        binding.progressStep.setProgress(steps, true);
     }
 
     private void syncTodayRanking() {

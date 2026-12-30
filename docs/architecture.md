@@ -2,7 +2,7 @@
 
 ## 1. 当前基线
 
-应用已提供 Material 3 Expressive 主题、基础资源和统一分层。本地登录、注册与自动登录已完成：`db` 包维护 `users` 表，`dao.UserDao` 负责用户查询、注册、登录校验与昵称更新，`util.PasswordHasher` 使用随机盐和 PBKDF2，`pref.SessionPrefs` 保存 7 天有效会话。账户页可进入 `activity.ChangeNicknameActivity` 修改昵称，成功后同时更新数据库和当前会话摘要；学号为登录账号与排行榜关联标识，其修改能力尚未实现。`LoginActivity` 是启动入口，有效会话自动进入 `MainActivity`；主界面、运动、宿舍和排行榜页面均检查会话。列表页已提供可复用的 Material 3 Expressive 分段列表样式与通用 Adapter，并展示“运动服务”“寝室监测”两个入口。“运动服务”可设置今日步数并同步到 Bmob，首页与运动页展示班级排名摘要，“查看排行榜”进入前 20 名详情页。“寝室监测”已通过 `network.DormitoryCloudRepository` 接入 NLE 云平台，首页“寝室数据”卡片与 `DormitorySensorActivity` 共同观察五项云端读数并每 5 秒刷新；首页可按设备在线状态控制风扇与灯光，监测页保持只读；阈值告警、运动打卡历史和环境记录表仍待对应功能实现。
+应用已提供 Material 3 Expressive 主题、基础资源和统一分层。本地登录、注册与自动登录已完成：`db` 包维护 `users` 表，`dao.UserDao` 负责用户查询、注册、登录校验与昵称更新，`util.PasswordHasher` 使用随机盐和 PBKDF2，`pref.SessionPrefs` 保存 7 天有效会话。账户页可进入 `activity.ChangeNicknameActivity` 修改昵称，成功后同时更新数据库和当前会话摘要；学号为登录账号与排行榜关联标识，其修改能力尚未实现。`LoginActivity` 是启动入口，有效会话自动进入 `MainActivity`；主界面、运动、宿舍和排行榜页面均检查会话。列表页已提供可复用的 Material 3 Expressive 分段列表样式与通用 Adapter，并展示“运动服务”“寝室监测”两个入口。首页与运动页共同观察 `util.StepRepository` 的今日步数，前台通过 `util.StepCounterHelper` 监听硬件 `TYPE_STEP_COUNTER`，退到后台或页面暂停时释放监听；“运动服务”可设置每日目标、手动修正今日步数并同步到 Bmob，首页与运动页展示班级排名摘要，“查看排行榜”进入前 20 名详情页。“寝室监测”已通过 `network.DormitoryCloudRepository` 接入 NLE 云平台，首页“寝室数据”卡片与 `DormitorySensorActivity` 共同观察五项云端读数并每 5 秒刷新；首页可按设备在线状态控制风扇与灯光，监测页保持只读；阈值告警、运动打卡历史和环境记录表仍待对应功能实现。
 
 应用不启用 Material You 壁纸动态配色，浅色与深色模式始终使用 `colors.xml` 和对应夜间资源定义的传统文化语义色；工具栏返回图标跟随当前模式的 `colorOnSurface`。
 
@@ -54,12 +54,19 @@ Activity 不写 SQL、不管理 Cursor、不直接调用云 SDK。DAO 不持有 
 - `dao`：唯一允许访问 SQLite 的层，负责条件查询、事务及同一日期打卡记录去重。
 - `model`：用户、打卡记录、环境记录；排行榜实体为 `CZZYRankRecord`，类名与 Bmob 表名保持一致。
 
+### 计步数据流
+
+`TYPE_STEP_COUNTER` 返回设备开机以来累计步数，不能直接作为今日步数展示。`util.DailyStepTracker` 以纯 Java 状态机维护“统计日期、今日步数、最近传感器累计值”：当天首个事件建立基准，后续按增量累加；应用退到后台期间硬件继续累计，返回前台后的首次事件会补上这段增量；传感器累计值变小视为设备重启并保留当天已有步数后重新建立基准；跨天时清零并重新等待基准。`StepPrefs` 原子保存统计日期、今日步数和最近累计值，因此进程被杀后仍可继续计算。
+
+`util.StepRepository` 以单例和引用计数管理传感器：任意首页或运动页处于前台时只需保持一次注册，全部暂停后卸载监听；若页面持续运行跨过本地零点，会在零点后刷新为 0。`LiveData<Integer>` 是首页和运动页共同观察的唯一 UI 数据源。用户手动修正步数时先更新今日步数并清除旧基准，下一次传感器事件只建立新基准、不追加上一次手动修改前的历史累计值，之后继续累加真实增量。首次进入运动页才申请 `ACTIVITY_RECOGNITION`，无传感器或用户拒绝授权时不注册监听并提示可手动录入。
+
 会话检查已接入受保护页面与主界面恢复前台流程。登录成功写入用户摘要、登录状态与过期时间；会话过期、缺失或退出登录时清除会话，并通过 `FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_CLEAR_TASK` 回到登录页，阻断返回键回到受保护页面。
 
 ## 5. 异步模型
 
 - SQLite 读写和网络请求都必须在工作线程执行；用户注册与登录通过单线程 `ExecutorService` 执行，Bmob 请求通过单线程 `CLOUD_EXECUTOR` 串行执行；NLE 请求通过 OkHttp 异步 `enqueue()` 执行并合并重叠请求，结果统一切回主线程后再更新 UI、进度或提示。
 - 页面提交操作后不在结果返回前假定成功；结果切回主线程后再更新 UI、进度或提示。
+- `SensorEventListener` 固定注册到主线程 Handler，传感器事件和 `LiveData` UI 更新都在主线程执行；`DailyStepTracker` 的计算无 Android 依赖，可由 JVM 单元测试直接验证。
 - Activity 销毁后回调会检查生命周期与 ViewBinding，不再向失效 View 回写结果。
 
 ## 6. 云平台接入决策

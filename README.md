@@ -11,6 +11,7 @@
 - 启动入口为 `LoginActivity`，有效会话会自动进入 `MainActivity`；会话有效期为 7 天，过期、退出或会话信息不完整时会清除本地会话并回到登录页。
 - 登录页可显式进入注册页，注册成功后返回并预填学号；账户页展示当前用户摘要并提供退出登录。
 - 列表页提供 Material 3 Expressive 分段列表样式与通用 Adapter，展示“运动服务”“寝室监测”两个入口。
+- 首页与运动页共用真实计步数据源：页面处于前台时监听 `TYPE_STEP_COUNTER`，将开机累计值换算为当日增量并保存跨进程基准；自动处理跨天、应用退到后台期间的步数、设备重启后的累计值归零以及手动修正，不依赖演示数据。首次进入运动页按需申请 `ACTIVITY_RECOGNITION`，拒绝权限或设备无计步传感器时仍可手动录入今日步数。
 - 排行榜已实现上报与查询：运动页按 `studentId + date` 将今日步数同步到 Bmob 表 `CZZYRankRecord`，存在则更新、不存在则新增，并读取今日排名、距上一位步数和榜一步数；排行榜详情页按“班级 + 日期”查询，按步数降序展示前 20 名并高亮本人。
 - `CZZYRankRecord.steps` 使用 `Number` 接收云端数值，兼容 Bmob Android SDK 4.2.5 在查询时把较大整数转为科学计数法后的二次反序列化，避免读取排行榜时报 `9002 / string to list error`。
 - 排行榜云平台为 Bmob；客户端依赖已同步，`SmartCampus` 会在本地配置了 Application ID 时初始化，ID 仅从 `local.properties`（`bmob.applicationId`）、Gradle 属性或环境变量读取，不进入版本控制。
