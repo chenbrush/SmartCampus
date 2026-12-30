@@ -7,6 +7,7 @@ import android.util.Log;
 import android.view.View;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
@@ -79,6 +80,9 @@ public class SportActivity extends AppCompatActivity {
         stepPrefs = new StepPrefs(this);
         rankRepository = new RankRepository();
         findViewById(R.id.tool_bar).setOnClickListener(view -> finish());
+        findViewById(R.id.material_btn_start_sport).setOnClickListener(view -> showDevelopBuilding());
+        findViewById(R.id.material_btn_edit_sport).setOnClickListener(view -> showDevelopBuilding());
+
         RecyclerView recyclerView = findViewById(R.id.rv_list);
         recyclerView.setAdapter(adapter);
         addDefaultItem();
@@ -122,6 +126,10 @@ public class SportActivity extends AppCompatActivity {
             return;
         }
         syncTodayRanking();
+    }
+
+    private void showDevelopBuilding(){
+        Toast.makeText(this, "功能开发中，敬请期待", Toast.LENGTH_SHORT).show();
     }
 
     private void showEditGoalStepsDialog() {
