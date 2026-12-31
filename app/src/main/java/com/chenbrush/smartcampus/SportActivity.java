@@ -25,12 +25,14 @@ import com.chenbrush.smartcampus.model.CZZYRankRecord;
 import com.chenbrush.smartcampus.model.RankingSummary;
 import com.chenbrush.smartcampus.network.RankRepository;
 import com.chenbrush.smartcampus.pref.SessionPrefs;
-import com.chenbrush.smartcampus.pref.StepPrefs;
+import com.chenbrush.smartcampus.pref.StepAndSportPrefs;
 import com.chenbrush.smartcampus.secondlevelactivity.RankActivity;
 import com.chenbrush.smartcampus.util.DateUtil;
 import com.chenbrush.smartcampus.util.StepCountParser;
 import com.chenbrush.smartcampus.util.StepRepository;
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.progressindicator.CircularProgressIndicator;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
@@ -50,7 +52,7 @@ public class SportActivity extends AppCompatActivity {
     private static final long ITEM_ID_VIEW_RANK = 2L;
 
     private final SegmentedListAdapter adapter = new SegmentedListAdapter();
-    private StepPrefs stepPrefs;
+    private StepAndSportPrefs stepAndSportPrefs;
     private SessionPrefs sessionPrefs;
     private RankRepository rankRepository;
     private TextView tvStepNumber;
@@ -69,6 +71,8 @@ public class SportActivity extends AppCompatActivity {
     private boolean trackingStarted;
     private boolean permissionRequestInFlight;
     private boolean sensorUnavailableNotified;
+    private TextView tvWeekSportValue;
+    private CircularProgressIndicator cirProgressWeekSport;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -92,12 +96,10 @@ public class SportActivity extends AppCompatActivity {
             return insets;
         });
 
-        stepPrefs = new StepPrefs(this);
+        stepAndSportPrefs = new StepAndSportPrefs(this);
         stepRepository = StepRepository.getInstance(this);
         rankRepository = new RankRepository();
         findViewById(R.id.tool_bar).setOnClickListener(view -> finish());
-        findViewById(R.id.material_btn_start_sport).setOnClickListener(view -> showDevelopBuilding());
-        findViewById(R.id.material_btn_edit_sport).setOnClickListener(view -> showDevelopBuilding());
 
         RecyclerView recyclerView = findViewById(R.id.rv_list);
         recyclerView.setAdapter(adapter);
@@ -105,7 +107,8 @@ public class SportActivity extends AppCompatActivity {
 
         tvStepNumber = findViewById(R.id.tv_step_number);
         tvGoalStepNumber = findViewById(R.id.tv_goal_step_number);
-        tvGoalStepNumber.setText(String.valueOf(stepPrefs.getGoalSteps()));
+        tvGoalStepNumber.setText(String.valueOf(stepAndSportPrefs.getGoalSteps()));
+        tvWeekSportValue = findViewById(R.id.tv_week_sport_value);
         progressStep = findViewById(R.id.progress_step);
         tvRankNumber = findViewById(R.id.tv_rank_number);
         tvRemainOfAbove = findViewById(R.id.tv_remain_of_above);
@@ -113,7 +116,49 @@ public class SportActivity extends AppCompatActivity {
         tvSportRankStatus = findViewById(R.id.tv_sport_rank_status);
         progressSportRank = findViewById(R.id.progress_sport_rank);
         btnSportRankRetry = findViewById(R.id.btn_sport_rank_retry);
+        MaterialButton btnStartSport = findViewById(R.id.btn_start_sport);
+        MaterialButton btnEditSport = findViewById(R.id.btn_edit_sport);
+        cirProgressWeekSport = findViewById(R.id.cir_progress_week_sport);
+
         btnSportRankRetry.setOnClickListener(view -> syncTodayRanking());
+        btnStartSport.setOnClickListener(view -> showDevelopBuilding());
+        btnEditSport.setOnClickListener(view -> {
+            View dialogView = getLayoutInflater().inflate(R.layout.dialog_edit_view, null, false);
+            TextInputLayout tilTodayStep = dialogView.findViewById(R.id.til_today_step);
+            TextInputEditText etTodayStepValue = dialogView.findViewById(R.id.et_today_step_value);
+            etTodayStepValue.setText(String.valueOf(stepAndSportPrefs.getWeekSportSetValue()));
+            etTodayStepValue.setSelection(etTodayStepValue.length());
+            tilTodayStep.setHint(getString(R.string.sport_edit_week_sport_set_value));
+
+            AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+                .setView(dialogView)
+                .setTitle(getString(R.string.sport_edit_week_sport_set_value))
+                .setPositiveButton(R.string.action_confirm, null)
+                .setNegativeButton(R.string.action_cancel, null)
+                .create();
+            dialog.setOnShowListener(ignored ->
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view1 -> {
+                    CharSequence input = etTodayStepValue.getText();
+                    try {
+                        int value = StepCountParser.parse(
+                            input == null ? "0" : input.toString()
+                        );
+                        stepAndSportPrefs.saveSportSetValue(value);
+                        tvWeekSportValue.setText(String.valueOf(value));
+                        cirProgressWeekSport.setMax(value);
+                        Integer currentSteps = stepRepository.getSteps().getValue();
+                        renderTodaySteps(currentSteps == null
+                            ? stepAndSportPrefs.getTodaySteps()
+                            : currentSteps);
+                        dialog.dismiss();
+                    } catch (IllegalArgumentException exception) {
+                        tilTodayStep.setError(getString(R.string.today_step_invalid));
+                    }
+                })
+            );
+            dialog.show();
+
+        });
 
         adapter.setOnItemClickListener((item, position) -> {
             if (item.getId() == ITEM_ID_VIEW_RANK) {
@@ -126,7 +171,7 @@ public class SportActivity extends AppCompatActivity {
         });
 
         Integer currentSteps = stepRepository.getSteps().getValue();
-        renderTodaySteps(currentSteps == null ? stepPrefs.getTodaySteps() : currentSteps);
+        renderTodaySteps(currentSteps == null ? stepAndSportPrefs.getTodaySteps() : currentSteps);
         stepRepository.getSteps().observe(this, this::renderTodaySteps);
     }
 
@@ -169,7 +214,7 @@ public class SportActivity extends AppCompatActivity {
             startStepTracking();
             return;
         }
-        if (!stepPrefs.hasRequestedRecognitionPermission()) {
+        if (!stepAndSportPrefs.hasRequestedRecognitionPermission()) {
             requestRecognitionPermission();
         } else {
             showPermissionManualMessage();
@@ -180,7 +225,7 @@ public class SportActivity extends AppCompatActivity {
         if (!activityResumed || permissionRequestInFlight) {
             return;
         }
-        stepPrefs.markRecognitionPermissionRequested();
+        stepAndSportPrefs.markRecognitionPermissionRequested();
         permissionRequestInFlight = true;
         recognitionPermissionLauncher.launch(Manifest.permission.ACTIVITY_RECOGNITION);
     }
@@ -237,11 +282,11 @@ public class SportActivity extends AppCompatActivity {
     }
 
     private void renderTodaySteps(int steps) {
-        if (tvStepNumber == null || progressStep == null || stepPrefs == null) {
+        if (tvStepNumber == null || progressStep == null || stepAndSportPrefs == null) {
             return;
         }
         tvStepNumber.setText(String.valueOf(steps));
-        progressStep.setMax(Math.max(1, stepPrefs.getGoalSteps()));
+        progressStep.setMax(Math.max(1, stepAndSportPrefs.getGoalSteps()));
         progressStep.setProgress(steps, true);
     }
 
@@ -253,7 +298,7 @@ public class SportActivity extends AppCompatActivity {
         View dialogView = getLayoutInflater().inflate(R.layout.dialog_edit_view, null, false);
         TextInputLayout tilTodayStep = dialogView.findViewById(R.id.til_today_step);
         TextInputEditText etTodayStepValue = dialogView.findViewById(R.id.et_today_step_value);
-        etTodayStepValue.setText(String.valueOf(stepPrefs.getGoalSteps()));
+        etTodayStepValue.setText(String.valueOf(stepAndSportPrefs.getGoalSteps()));
         etTodayStepValue.setSelection(etTodayStepValue.length());
 
         AlertDialog dialog = new MaterialAlertDialogBuilder(this)
@@ -269,11 +314,11 @@ public class SportActivity extends AppCompatActivity {
                     int steps = StepCountParser.parse(
                         input == null ? "0" : input.toString()
                     );
-                    stepPrefs.saveGoalSteps(steps);
+                    stepAndSportPrefs.saveGoalSteps(steps);
                     tvGoalStepNumber.setText(String.valueOf(steps));
                     Integer currentSteps = stepRepository.getSteps().getValue();
                     renderTodaySteps(currentSteps == null
-                            ? stepPrefs.getTodaySteps()
+                            ? stepAndSportPrefs.getTodaySteps()
                             : currentSteps);
                     dialog.dismiss();
                 } catch (IllegalArgumentException exception) {
@@ -288,7 +333,7 @@ public class SportActivity extends AppCompatActivity {
         View dialogView = getLayoutInflater().inflate(R.layout.dialog_edit_view, null, false);
         TextInputLayout tilTodayStep = dialogView.findViewById(R.id.til_today_step);
         TextInputEditText etTodayStepValue = dialogView.findViewById(R.id.et_today_step_value);
-        etTodayStepValue.setText(String.valueOf(stepPrefs.getTodaySteps()));
+        etTodayStepValue.setText(String.valueOf(stepAndSportPrefs.getTodaySteps()));
         etTodayStepValue.setSelection(etTodayStepValue.length());
 
         AlertDialog dialog = new MaterialAlertDialogBuilder(this)
@@ -334,7 +379,7 @@ public class SportActivity extends AppCompatActivity {
         record.setStudentId(sessionPrefs.getStudentId());
         record.setNickName(sessionPrefs.getNickName());
         record.setClassName(sessionPrefs.getClassName());
-        record.setSteps(stepPrefs.getTodaySteps());
+        record.setSteps(stepAndSportPrefs.getTodaySteps());
         record.setDate(DateUtil.today());
 
         rankRepository.syncRanking(record, new RankRepository.SummaryCallback() {
@@ -366,6 +411,7 @@ public class SportActivity extends AppCompatActivity {
         tvSportRankStatus.setText(R.string.rank_status_syncing);
         tvSportRankStatus.setVisibility(View.VISIBLE);
         btnSportRankRetry.setVisibility(View.GONE);
+        showSportValue();
     }
 
     private void showRankingSummary(RankingSummary summary) {
@@ -397,6 +443,12 @@ public class SportActivity extends AppCompatActivity {
         tvSportRankStatus.setText(messageRes);
         tvSportRankStatus.setVisibility(View.VISIBLE);
         btnSportRankRetry.setVisibility(retryable ? View.VISIBLE : View.GONE);
+    }
+
+    private void showSportValue() {
+        cirProgressWeekSport.setMax(stepAndSportPrefs.getWeekSportSetValue());
+        cirProgressWeekSport.setProgress(stepAndSportPrefs.getWeekSportValue());
+        tvWeekSportValue.setText(String.valueOf(stepAndSportPrefs.getWeekSportSetValue()));
     }
 
     private void postRankingResult(int requestId, Runnable action) {

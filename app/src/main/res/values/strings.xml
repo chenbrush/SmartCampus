@@ -62,7 +62,7 @@
     <string name="rank_unknown_nickname">未知昵称</string>
     <string name="edit_today_step">编辑今日步数</string>
     <string name="today_step_input_hint">今日步数</string>
-    <string name="today_step_invalid">请输入有效的非负整数步数</string>
+    <string name="today_step_invalid">请输入有效的非负整数</string>
     <string name="action_confirm">确认</string>
     <string name="action_cancel">取消</string>
     <string name="login">登录</string>
@@ -118,4 +118,5 @@
     <string name="main_control_error_in_progress">控制指令正在处理中，请稍候</string>
     <string name="campus_service_guide">校园服务指南</string>
     <string name="campus_service_guide_info">帮助同学们更好处理校园事项</string>
+    <string name="sport_edit_week_sport_set_value">编辑周运动量</string>
 </resources>

@@ -3,12 +3,10 @@ package com.chenbrush.smartcampus.pref;
 import android.content.Context;
 import android.content.SharedPreferences;
 
-import com.chenbrush.smartcampus.model.CZZYRankRecord;
-
 /**
  * 今日步数的 SharedPreferences 封装。
  */
-public final class StepPrefs {
+public final class StepAndSportPrefs {
 
     // 沿用已有文件名和键名，避免升级后丢失已经保存的步数。
     private static final String PREFS_NAME = "motive";
@@ -18,11 +16,13 @@ public final class StepPrefs {
     private static final String KEY_LAST_SENSOR_TOTAL = "last_sensor_total";
     private static final String KEY_RECOGNITION_PERMISSION_REQUESTED =
             "recognition_permission_requested";
+    private static final String KEY_WEEK_SPORT_VALUE = "week_sport_value";
+    private static final String KEY_WEEK_SPORT_SET_VALUE = "week_sport_set_value";
     private static final long NO_SENSOR_ANCHOR = -1L;
 
     private final SharedPreferences preferences;
 
-    public StepPrefs(Context context) {
+    public StepAndSportPrefs(Context context) {
         preferences = context.getApplicationContext()
                 .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
     }
@@ -91,4 +91,22 @@ public final class StepPrefs {
                 .putBoolean(KEY_RECOGNITION_PERMISSION_REQUESTED, true)
                 .apply();
     }
+
+    public void saveSportValue(int time) {
+        preferences.edit()
+            .putInt(KEY_WEEK_SPORT_VALUE, preferences.getInt(KEY_WEEK_SPORT_VALUE, 0) + time)
+            .apply();
+    }
+
+    public int getWeekSportValue() {
+        return preferences.getInt(KEY_WEEK_SPORT_VALUE, 0);
+    }
+
+    public void saveSportSetValue(int i) {
+        preferences.edit()
+            .putInt(KEY_WEEK_SPORT_SET_VALUE, i)
+            .apply();
+    }
+
+    public int getWeekSportSetValue() {return preferences.getInt(KEY_WEEK_SPORT_SET_VALUE, 0);}
 }

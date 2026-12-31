@@ -23,7 +23,7 @@ import com.chenbrush.smartcampus.model.RankingSummary;
 import com.chenbrush.smartcampus.network.DormitoryCloudRepository;
 import com.chenbrush.smartcampus.network.RankRepository;
 import com.chenbrush.smartcampus.pref.SessionPrefs;
-import com.chenbrush.smartcampus.pref.StepPrefs;
+import com.chenbrush.smartcampus.pref.StepAndSportPrefs;
 import com.chenbrush.smartcampus.util.DateUtil;
 import com.chenbrush.smartcampus.util.DormitorySensorFormatter;
 import com.chenbrush.smartcampus.util.StepRepository;
@@ -55,7 +55,7 @@ public class MainFragment extends Fragment {
     private String mParam2;
 
     private FragmentMainBinding binding;
-    private StepPrefs stepPrefs;
+    private StepAndSportPrefs stepAndSportPrefs;
     private SessionPrefs sessionPrefs;
     private RankRepository rankRepository;
     private DormitoryCloudRepository dormitoryCloudRepository;
@@ -98,7 +98,7 @@ public class MainFragment extends Fragment {
             mParam1 = getArguments().getString(ARG_PARAM1);
             mParam2 = getArguments().getString(ARG_PARAM2);
         }
-        stepPrefs = new StepPrefs(requireContext());
+        stepAndSportPrefs = new StepAndSportPrefs(requireContext());
         sessionPrefs = new SessionPrefs(requireContext());
         rankRepository = new RankRepository();
         stepRepository = StepRepository.getInstance(requireContext());
@@ -377,7 +377,7 @@ public class MainFragment extends Fragment {
         if (binding == null) {
             return;
         }
-        renderTodaySteps(stepPrefs.getTodaySteps());
+        renderTodaySteps(stepAndSportPrefs.getTodaySteps());
         binding.tvBackAccount.setText(sessionPrefs.getNickName());
     }
 
@@ -386,7 +386,7 @@ public class MainFragment extends Fragment {
             return;
         }
         binding.tvStepNumber.setText(String.valueOf(steps));
-        binding.progressStep.setMax(Math.max(1, stepPrefs.getGoalSteps()));
+        binding.progressStep.setMax(Math.max(1, stepAndSportPrefs.getGoalSteps()));
         binding.progressStep.setProgress(steps, true);
     }
 
@@ -406,7 +406,7 @@ public class MainFragment extends Fragment {
         record.setStudentId(sessionPrefs.getStudentId());
         record.setNickName(sessionPrefs.getNickName());
         record.setClassName(sessionPrefs.getClassName());
-        record.setSteps(stepPrefs.getTodaySteps());
+        record.setSteps(stepAndSportPrefs.getTodaySteps());
         record.setDate(DateUtil.today());
 
         rankRepository.syncRanking(record, new RankRepository.SummaryCallback() {

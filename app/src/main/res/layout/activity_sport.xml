@@ -310,7 +310,7 @@
                         app:selectionRequired="true">
 
                         <com.google.android.material.button.MaterialButton
-                            android:id="@+id/material_btn_start_sport"
+                            android:id="@+id/btn_start_sport"
                             android:layout_width="0dp"
                             android:layout_weight="1"
                             android:layout_height="wrap_content"
@@ -319,12 +319,12 @@
                             android:text="@string/sport_start"/>
 
                         <com.google.android.material.button.MaterialButton
-                            android:id="@+id/material_btn_edit_sport"
+                            android:id="@+id/btn_edit_sport"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             app:icon="@drawable/edit_24px"
                             android:gravity="center"
-                            android:text="编辑周运动量"/>
+                            android:text="@string/sport_edit_week_sport_set_value"/>
 
                     </com.google.android.material.button.MaterialButtonGroup>
 

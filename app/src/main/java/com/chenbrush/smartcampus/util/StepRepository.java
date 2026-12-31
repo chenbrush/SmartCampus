@@ -7,7 +7,7 @@ import android.os.Looper;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
-import com.chenbrush.smartcampus.pref.StepPrefs;
+import com.chenbrush.smartcampus.pref.StepAndSportPrefs;
 
 import java.time.Duration;
 import java.time.ZonedDateTime;
@@ -17,7 +17,7 @@ public class StepRepository {
 
     private final Object stateLock = new Object();
     private final StepCounterHelper stepCounterHelper;
-    private final StepPrefs stepPrefs;
+    private final StepAndSportPrefs stepAndSportPrefs;
     private final DailyStepTracker dailyStepTracker;
     private final MutableLiveData<Integer> stepsLiveData;
     private final Handler mainHandler;
@@ -26,11 +26,11 @@ public class StepRepository {
 
     private StepRepository(Context context) {
         Context appContext = context.getApplicationContext();
-        stepPrefs = new StepPrefs(appContext);
+        stepAndSportPrefs = new StepAndSportPrefs(appContext);
         dailyStepTracker = new DailyStepTracker(
-                stepPrefs.getTrackingDate(),
-                stepPrefs.getTodaySteps(),
-                stepPrefs.getLastSensorTotal(),
+                stepAndSportPrefs.getTrackingDate(),
+                stepAndSportPrefs.getTodaySteps(),
+                stepAndSportPrefs.getLastSensorTotal(),
                 DateUtil.today()
         );
         DailyStepTracker.Snapshot initialState =
@@ -141,7 +141,7 @@ public class StepRepository {
     }
 
     private void saveState(DailyStepTracker.Snapshot state) {
-        stepPrefs.saveTrackingState(
+        stepAndSportPrefs.saveTrackingState(
                 state.getTrackingDate(),
                 state.getTodaySteps(),
                 state.getLastSensorTotal()
