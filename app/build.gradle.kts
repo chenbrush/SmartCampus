@@ -178,7 +178,8 @@ dependencies {
     implementation(libs.okio)
     implementation(libs.gson)
     implementation(libs.fragment)
-    // Lite3DMap 已包含同版本的高德搜索与定位 SDK，需排除单独重复的定位 JAR；
+    // 高德 3D 地图 JAR 已包含同版本的搜索与定位 SDK，需排除单独重复的定位 JAR；
+    // 高德原生渲染库与 NLE 原生库统一按 ABI 放在 libs 子目录中。
     // sources JAR 只用于查看源码，不参与编译和 APK 打包。
     // nlecloudII.jar 内嵌了旧版 Gson、OkHttp、Okio，直接使用会与现有依赖冲突，
     // 因此改用上面的任务提取出的干净 JAR。
@@ -192,6 +193,8 @@ dependencies {
             )
         }
     )
+    implementation(files("libs\\AMap3DMap_11.3.300_11.3.300.173_AMapSearch_9.8.1_AMapLocation_11.3.300_20261120.jar"))
+    implementation(files("libs\\AMap3DMap_11.3.300_11.3.300.173_AMapSearch_9.8.1_AMapLocation_11.3.300_20261120.jar"))
     implementation(files(nlecloudCoreJar))
     testImplementation(libs.junit)
     androidTestImplementation(libs.espresso.core)

@@ -102,9 +102,9 @@ Bmob SDK 的 Manifest 默认声明 `allowBackup=true`；应用通过 Manifest �
 
 ### 本地 SDK 与原生库
 
-`app/libs` 是本地二进制依赖目录。模块通过 `fileTree` 自动引入其中的普通 JAR；`Lite3DMap_1.2.0_AMapSearch_9.8.1_AMapLocation_11.3.300_20261110.jar` 已包含同版本高德搜索与定位 SDK，因此单独重复的 `AMap_Location_V11.3.300_20261110.jar` 保留在目录中但不加入 classpath，`nlecloudII-sources.jar` 仅用于查看源码，也不参与编译和打包。
+`app/libs` 是本地二进制依赖目录。模块通过 `fileTree` 自动引入其中的普通 JAR；`AMap3DMap_11.3.300_11.3.300.173_AMapSearch_9.8.1_AMapLocation_11.3.300_20261120.jar` 已包含同版本高德搜索与定位 SDK，因此单独重复的 `AMap_Location_V11.3.300_20261110.jar` 保留在目录中但不加入 classpath，`nlecloudII-sources.jar` 仅用于查看源码，也不参与编译和打包。
 
-`app/libs/arm64-v8a` 与 `app/libs/armeabi-v7a` 中的 `libapssdk.so` 通过 `jniLibs.directories` 接入，构建时会分别打包到 APK 对应的 ABI 目录。后续新增本地 JAR 时直接放入 `app/libs` 即可；新增原生库时继续按 ABI 目录存放。
+`app/libs/arm64-v8a` 与 `app/libs/armeabi-v7a` 中的 `libAMapSDK_MAP_v11_3_300.so`（高德地图渲染）和 `libapssdk.so` 通过 `jniLibs.directories` 接入，构建时会分别打包到 APK 对应的 ABI 目录。后续新增本地 JAR 时直接放入 `app/libs` 即可；新增原生库时继续按 ABI 目录存放。
 
 `DormitoryCloudRepository` 以单例 `LiveData<DormitorySensorSnapshot>` 作为首页与监测页唯一数据源：只有存在活跃观察者时启动，首次立即请求，之后每 `5000ms` 请求一次；同一时刻最多一个 NLE 请求在执行。每轮先按设备 ID 解析 `IsOnline`，再读取五项传感器；刷新失败时保留上次成功快照并标记为过期且禁用控制，避免把旧数据伪装成最新数据。账号、密码、设备 ID、基础 URL 与传感器标签通过 `local.properties`、Gradle 属性或环境变量注入 `BuildConfig`，禁止硬编码或提交真实凭据；日志只记录阶段、HTTP 状态码与异常类型，不输出账号、密码、令牌或原始响应。
 

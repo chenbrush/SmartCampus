@@ -44,6 +44,8 @@
     <string name="sport_step_permission_manual">未授予“身体活动”权限，当前可手动录入今日步数。</string>
     <string name="sport_step_permission_grant">授权自动计步</string>
     <string name="sport_step_sensor_unavailable">此设备未提供计步传感器，可手动录入今日步数。</string>
+    <string name="sport_location_permission_required">需要定位权限才能显示并跟随当前位置。</string>
+    <string name="sport_location_permission_settings">去设置</string>
     <string name="rank_title">查看排行榜</string>
     <string name="rank_class_label">班级</string>
     <string name="rank_class_fixed_value" translatable="false">CZZYiot2026-2027-251</string>

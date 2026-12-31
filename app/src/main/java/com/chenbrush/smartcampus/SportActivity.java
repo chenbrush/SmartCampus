@@ -27,6 +27,7 @@ import com.chenbrush.smartcampus.network.RankRepository;
 import com.chenbrush.smartcampus.pref.SessionPrefs;
 import com.chenbrush.smartcampus.pref.StepAndSportPrefs;
 import com.chenbrush.smartcampus.secondlevelactivity.RankActivity;
+import com.chenbrush.smartcampus.secondlevelactivity.StartSportActivity;
 import com.chenbrush.smartcampus.util.DateUtil;
 import com.chenbrush.smartcampus.util.StepCountParser;
 import com.chenbrush.smartcampus.util.StepRepository;
@@ -121,7 +122,7 @@ public class SportActivity extends AppCompatActivity {
         cirProgressWeekSport = findViewById(R.id.cir_progress_week_sport);
 
         btnSportRankRetry.setOnClickListener(view -> syncTodayRanking());
-        btnStartSport.setOnClickListener(view -> showDevelopBuilding());
+        btnStartSport.setOnClickListener(view -> startActivity(new Intent(SportActivity.this, StartSportActivity.class)));
         btnEditSport.setOnClickListener(view -> {
             View dialogView = getLayoutInflater().inflate(R.layout.dialog_edit_view, null, false);
             TextInputLayout tilTodayStep = dialogView.findViewById(R.id.til_today_step);
