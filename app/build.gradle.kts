@@ -30,6 +30,19 @@ fun buildConfigString(value: String): String {
         .replace("\r", "\\r") + "\""
 }
 
+val nlecloudCoreJar = tasks.register<Jar>("nlecloudCoreJar") {
+    group = "build"
+    description = "从 nlecloudII 胖 JAR 中提取业务类及其所需的 Retrofit 类。"
+    archiveFileName = "nlecloudII-core.jar"
+    destinationDirectory = layout.buildDirectory.dir("generated/nlecloudLibs")
+    from(zipTree(layout.projectDirectory.file("libs/nlecloudII.jar"))) {
+        include("cn/com/newland/**")
+        include("retrofit2/**")
+        exclude("retrofit2/adapter/rxjava/**")
+        exclude("retrofit2/converter/scalars/**")
+    }
+}
+
 android {
     namespace = "com.chenbrush.smartcampus"
     compileSdk {
@@ -125,6 +138,12 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+    sourceSets {
+        getByName("main") {
+            // 复用 app/libs 下按 ABI 分目录存放的本地 .so 文件。
+            jniLibs.directories.add("libs")
+        }
+    }
     buildFeatures {
         viewBinding = true
         buildConfig = true
@@ -159,6 +178,21 @@ dependencies {
     implementation(libs.okio)
     implementation(libs.gson)
     implementation(libs.fragment)
+    // Lite3DMap 已包含同版本的高德搜索与定位 SDK，需排除单独重复的定位 JAR；
+    // sources JAR 只用于查看源码，不参与编译和 APK 打包。
+    // nlecloudII.jar 内嵌了旧版 Gson、OkHttp、Okio，直接使用会与现有依赖冲突，
+    // 因此改用上面的任务提取出的干净 JAR。
+    implementation(
+        fileTree("libs") {
+            include("*.jar")
+            exclude(
+                "AMap_Location_V11.3.300_20261110.jar",
+                "nlecloudII.jar",
+                "nlecloudII-sources.jar"
+            )
+        }
+    )
+    implementation(files(nlecloudCoreJar))
     testImplementation(libs.junit)
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.ext.junit)

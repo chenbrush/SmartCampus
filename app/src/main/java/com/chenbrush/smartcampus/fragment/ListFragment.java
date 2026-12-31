@@ -14,6 +14,8 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 
 import com.chenbrush.smartcampus.DormitorySensorActivity;
+import com.chenbrush.smartcampus.R;
+import com.chenbrush.smartcampus.ServiceListsActivity;
 import com.chenbrush.smartcampus.SportActivity;
 import com.chenbrush.smartcampus.adapter.SegmentedListAdapter;
 import com.chenbrush.smartcampus.databinding.FragmentListBinding;
@@ -32,9 +34,9 @@ public class ListFragment extends Fragment {
 
     @Override
     public View onCreateView(
-            @NonNull LayoutInflater inflater,
-            @Nullable ViewGroup container,
-            @Nullable Bundle savedInstanceState
+        @NonNull LayoutInflater inflater,
+        @Nullable ViewGroup container,
+        @Nullable Bundle savedInstanceState
     ) {
         binding = FragmentListBinding.inflate(inflater, container, false);
         return binding.getRoot();
@@ -42,8 +44,8 @@ public class ListFragment extends Fragment {
 
     @Override
     public void onViewCreated(
-            @NonNull View view,
-            @Nullable Bundle savedInstanceState
+        @NonNull View view,
+        @Nullable Bundle savedInstanceState
     ) {
         super.onViewCreated(view, savedInstanceState);
         if (binding != null) {
@@ -63,6 +65,8 @@ public class ListFragment extends Fragment {
                 startActivity(new Intent(requireContext(), SportActivity.class));
             } else if (position == 1) {
                 startActivity(new Intent(requireContext(), DormitorySensorActivity.class));
+            } else if (position == 2) {
+                startActivity(new Intent(requireContext(), ServiceListsActivity.class));
             }
         });
     }
@@ -71,31 +75,33 @@ public class ListFragment extends Fragment {
         listAdapter.submitItems(items);
     }
 
-    public void setOnItemClickListener(
-            @Nullable SegmentedListAdapter.OnItemClickListener listener
-    ) {
-        listAdapter.setOnItemClickListener(listener);
-    }
-
     private void addDefaultEntriesIfNeeded() {
         if (listAdapter.getItemCount() != 0) {
             return;
         }
         listAdapter.submitItems(Arrays.asList(
-                new SegmentedListAdapter.Item(
-                        ITEM_ID_SPORT_SERVICE,
-                        getString(com.chenbrush.smartcampus.R.string.list_sport_service),
-                        null,
-                        com.chenbrush.smartcampus.R.drawable.ic_sport_service_24,
-                        0
-                ),
-                new SegmentedListAdapter.Item(
-                        ITEM_ID_DORM_MONITORING,
-                        getString(com.chenbrush.smartcampus.R.string.list_dorm_monitoring),
-                        null,
-                        com.chenbrush.smartcampus.R.drawable.ic_dorm_monitoring_24,
-                        0
-                )
+            new SegmentedListAdapter.Item(
+                ITEM_ID_SPORT_SERVICE,
+                getString(com.chenbrush.smartcampus.R.string.list_sport_service),
+                null,
+                com.chenbrush.smartcampus.R.drawable.ic_sport_service_24,
+                0
+            ),
+            new SegmentedListAdapter.Item(
+                ITEM_ID_DORM_MONITORING,
+                getString(com.chenbrush.smartcampus.R.string.list_dorm_monitoring),
+                null,
+                com.chenbrush.smartcampus.R.drawable.ic_dorm_monitoring_24,
+                0
+            ),
+            new SegmentedListAdapter.Item(
+                3L,
+                getString(R.string.campus_service_guide),
+                getString(R.string.campus_service_guide_info),
+                R.drawable.help_clinic_24px,
+                0
+
+            )
         ));
     }
 
