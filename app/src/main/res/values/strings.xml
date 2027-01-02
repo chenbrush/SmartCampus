@@ -121,4 +121,15 @@
     <string name="campus_service_guide">校园服务指南</string>
     <string name="campus_service_guide_info">帮助同学们更好处理校园事项</string>
     <string name="sport_edit_week_sport_set_value">编辑周运动量</string>
+    <string name="current_sport_duration">当前运动时长</string>
+    <string name="pause">暂停</string>
+    <string name="resume">继续</string>
+    <string name="stop">停止</string>
+    <string name="sport_timer_stopped">已停止</string>
+    <string name="sport_duration_initial" translatable="false">00:00:00</string>
+    <string name="sport_duration_format" translatable="false">%1$02d:%2$02d:%3$02d</string>
+    <string name="sport_duration_too_short_title">运动时间过短</string>
+    <string name="sport_duration_too_short_message">本次运动不足 1 分钟，停止后不会计入周运动量。</string>
+    <string name="sport_duration_too_short_stop">停止并退出</string>
+    <string name="sport_duration_too_short_continue">暂不停止</string>
 </resources>

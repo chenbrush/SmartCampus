@@ -145,8 +145,7 @@ public class SportActivity extends AppCompatActivity {
                             input == null ? "0" : input.toString()
                         );
                         stepAndSportPrefs.saveSportSetValue(value);
-                        tvWeekSportValue.setText(String.valueOf(value));
-                        cirProgressWeekSport.setMax(value);
+                        showSportValue();
                         Integer currentSteps = stepRepository.getSteps().getValue();
                         renderTodaySteps(currentSteps == null
                             ? stepAndSportPrefs.getTodaySteps()
@@ -447,9 +446,11 @@ public class SportActivity extends AppCompatActivity {
     }
 
     private void showSportValue() {
-        cirProgressWeekSport.setMax(stepAndSportPrefs.getWeekSportSetValue());
-        cirProgressWeekSport.setProgress(stepAndSportPrefs.getWeekSportValue());
-        tvWeekSportValue.setText(String.valueOf(stepAndSportPrefs.getWeekSportSetValue()));
+        int weekSportValue = stepAndSportPrefs.getWeekSportValue();
+        int weekSportTarget = Math.max(1, stepAndSportPrefs.getWeekSportSetValue());
+        cirProgressWeekSport.setMax(weekSportTarget);
+        cirProgressWeekSport.setProgress(Math.min(weekSportValue, weekSportTarget));
+        tvWeekSportValue.setText(String.valueOf(weekSportValue));
     }
 
     private void postRankingResult(int requestId, Runnable action) {
